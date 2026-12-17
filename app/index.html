@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umbra — plant where heat hurts most</title>
+<meta name="description" content="Umbra allocates a city's tree-planting budget to the blocks where shade buys the most heat relief for the people most at risk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<aside class="rail" id="rail">
+  <header class="brand">
+    <div class="mark" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>Umbra</h1>
+      <p class="kicker">Canopy budget planner · <span id="city">Austin, TX</span></p>
+    </div>
+  </header>
+
+  <p class="lede">You have <em>a fixed number of trees</em>. Umbra works out which of Austin's
+    <span class="mono" id="nbg">641</span> block groups should get them, so the people most exposed to heat,
+    and least able to cope with it, get the most shade.</p>
+
+  <section class="controls">
+    <label class="ctl">
+      <span class="ctl-h">Planting budget <span><b class="mono" id="budgetOut">20,000</b> trees</span></span>
+      <input type="range" id="budget" min="0" max="1000" value="500" aria-label="Planting budget in trees">
+      <span class="ticks mono"><i>1k</i><i>10k</i><i>100k</i><i>500k</i></span>
+    </label>
+    <label class="ctl">
+      <span class="ctl-h">Equity weight <b class="mono" id="lamOut">2.0</b></span>
+      <input type="range" id="lambda" min="0" max="40" value="20" aria-label="Equity weight">
+      <span class="ticks mono"><i>people only</i><i>vulnerable first</i></span>
+    </label>
+    <div class="btnrow">
+      <button id="play" class="btn primary" type="button"><span class="tri" aria-hidden="true"></span>Replay the plan</button>
+      <button id="csv" class="btn" type="button">Export plan CSV</button>
+    </div>
+  </section>
+
+  <section class="headline" aria-live="polite">
+    <div class="big">
+      <span class="num mono" id="pdeg">0</span>
+      <span class="unit">person-°F of heat relief</span>
+    </div>
+    <dl class="facts">
+      <div><dt>People in funded blocks</dt><dd class="mono" id="people">0</dd></div>
+      <div><dt>Blocks funded</dt><dd class="mono" id="blocks">0</dd></div>
+      <div><dt>Of the proven optimum</dt><dd class="mono" id="opt">—</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Against the usual ways to spend it</h2>
+    <p class="note">Same budget, scored on vulnerability-weighted relief.</p>
+    <div id="bars" class="bars"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Where the equity weight sends the trees</h2>
+    <div id="shift" class="shift"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Each extra thousand trees buys less</h2>
+    <p class="note">Total relief as the budget grows. The curve flattens because Umbra spends on the steepest part first.</p>
+    <div id="curve" class="curve"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Top of the plan</h2>
+    <ol id="plan" class="plan"></ol>
+  </section>
+
+  <footer class="foot">
+    Data: <a href="https://www.treeequityscore.org" target="_blank" rel="noopener">American Forests, Tree Equity Score</a>
+    (block groups; Landsat surface temperature, ACS, HOLC maps).
+    Cooling model and assumptions: <a href="#method" id="methodLink">method</a>.
+  </footer>
+</aside>
+
+<main class="stage">
+  <div id="map" aria-label="Map of Austin block groups"></div>
+
+  <nav class="layers" role="tablist" aria-label="Map layer">
+    <button role="tab" data-layer="plan" class="on">The plan</button>
+    <button role="tab" data-layer="heat">Heat</button>
+    <button role="tab" data-layer="gap">Canopy gap</button>
+    <button role="tab" data-layer="vuln">Vulnerability</button>
+    <button role="tab" data-layer="holc">1930s redlining</button>
+  </nav>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="card" id="card" hidden></div>
+
+  <div class="ticker mono" id="ticker" aria-hidden="true"></div>
+</main>
+
+<dialog id="method" class="method">
+  <form method="dialog"><button class="x" aria-label="Close">×</button></form>
+  <h2>How Umbra decides</h2>
+  <ol>
+    <li><b>Data.</b> 641 populated Austin block groups from the Tree Equity Score: people, current canopy,
+      the canopy goal for that block, surface-temperature anomaly against the city mean (Landsat), poverty,
+      race, age dependency, the federal environmental-justice flag and the 1930s HOLC grade.</li>
+    <li><b>Cooling curve.</b> Adding canopy <i>x</i> to a block cools it by
+      <span class="mono">C<sub>max</sub>·(1 − e<sup>−x/0.12</sup>)</span>, capped at its canopy goal.
+      Hotter blocks have more heat to shed, so <span class="mono">C<sub>max</sub> = 1 + 0.42·max(heat, 0)</span>,
+      at most 6°F. The curve is concave: the first trees on a bare block do the most.</li>
+    <li><b>Who counts.</b> Relief is people × °F, multiplied by <span class="mono">1 + λ·v</span>, where
+      <i>v</i> mixes poverty, age dependency, race, the EJ flag and redlining grade. λ = 0 counts everyone equally.
+      Blocks that look like student housing (half or more "in poverty" but under 5% children and under 5% seniors)
+      count poverty at a quarter, because the census counts off-campus students on little income as poor.</li>
+    <li><b>Trees.</b> One planting step adds 0.5 points of canopy; its cost in trees comes from the block's land
+      area at 600 sq ft of crown per mature tree.</li>
+    <li><b>Allocation.</b> A priority queue repeatedly buys the step with the most relief per tree. Because every
+      block's returns only fall, sorting all steps by relief-per-tree and filling the budget fractionally gives a
+      hard upper bound on any possible plan. Umbra shows how close its plan gets to that bound.</li>
+  </ol>
+  <p class="note">The coefficients are planning estimates, not a microclimate simulation. They come from the
+    published canopy-versus-surface-temperature literature and are open to tuning in <span class="mono">src/model.js</span>.</p>
+</dialog>
+
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

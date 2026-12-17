@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const E='/Users/ronit/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell';
+const out = process.argv[2];
+const b = await chromium.launch({ headless: true, executablePath: E });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const errs=[]; p.on('pageerror', e => errs.push(e.message));
+await p.goto('http://127.0.0.1:5107/?layer=holc', { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+await p.screenshot({ path: out + '/holc.png' });
+await p.click('.layers button[data-layer=heat]'); await p.click('.plan li[data-i]'); await p.waitForTimeout(700);
+await p.screenshot({ path: out + '/card.png' });
+await p.evaluate(() => document.getElementById('rail').scrollTo(0, 2000)); await p.waitForTimeout(400);
+await p.screenshot({ path: out + '/rail.png' });
+await p.click('#methodLink'); await p.waitForTimeout(400); await p.screenshot({ path: out + '/method.png' });
+console.log('errors:', errs);
+await b.close();
