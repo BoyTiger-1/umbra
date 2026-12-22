@@ -72,6 +72,3 @@ javascript, html5, css3, leaflet, indexeddb, canvas, python, rasterio, shapely, 
 
 Claude (Anthropic) was used throughout: writing and debugging code for the app and the data pipeline, processing data, and drafting this write-up and the README. All data is real public data, credited in the app: Census TIGER and ACS, USGS Landsat via Microsoft Planetary Computer, ESA WorldCover (CC BY 4.0), Mapping Inequality (CC BY-NC-SA 4.0), OpenStreetMap (ODbL), and American Forests' Tree Equity Score for validation only. Open-source: Leaflet. Fonts: Hanken Grotesk and Martian Mono (SIL OFL).
 
-## Team
-
-Ronit (BoyTiger-1). Add every team member on Devpost before submitting.
