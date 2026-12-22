@@ -28,7 +28,7 @@ ok(/\d\.\d to \d\.\d°F/.test(await text("#iCool")), "planting shows a modelled 
 ok((await text("#iTrees")) === "200", "trees counted");
 await p.waitForTimeout(700);
 await shot("1-home.png");
-ok((await p.locator(".citytable tbody tr[data-href^='#/city/']").count()) === 5, "five precomputed cities listed");
+ok((await p.locator(".citytable tbody tr[data-href^='#/city/']").count()) === 6, "six precomputed cities listed");
 
 console.log("workspace + tour");
 await p.click("#sample");
@@ -89,6 +89,7 @@ await p.locator(".plancard", { hasText: "Equity-first" }).locator("a", { hasText
 await p.waitForSelector(".doc h1");
 ok((await text(".doc h1")).startsWith("Where to plant"), "report renders");
 ok((await p.locator(".doc .tbl.dense tbody tr").count()) >= 10, "priority table in report");
+ok((await text(".doc")).includes("Planting schedule") && (await p.locator(".doc svg.sched").count()) === 1, "report includes the planting schedule");
 await shot("6-report.png");
 await p.emulateMedia({ media: "print" });
 await p.pdf({ path: OUT + "sample-council-report.pdf", format: "Letter", printBackground: true });
@@ -148,13 +149,54 @@ await p.goto(BASE + "#/city/nowhere", { waitUntil: "networkidle" });
 await p.waitForSelector(".state.error");
 errs.splice(before, errs.length - before, ...errs.slice(before).filter((e) => !/404/.test(e)));  // that 404 is the point of this check
 ok(true, "unknown city shows error state");
-for (const c of ["phoenix", "houston", "atlanta", "philadelphia"]) {
+for (const c of ["phoenix", "houston", "atlanta", "philadelphia", "seattle"]) {
   await p.goto(BASE + `#/city/${c}?b=30000`, { waitUntil: "networkidle" });
   await p.waitForSelector("#plan li button", { timeout: 15000 });
   ok(/\d/.test(await text("#pdeg")), `${c} plans`);
 }
 await p.goto(BASE + "#/city/atlanta?b=30000&layer=holc", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
 await shot("3-atlanta-redlining.png");
+
+console.log("multi-year schedule");
+await p.goto(BASE + "#/city/austin?b=20000&l=2", { waitUntil: "networkidle" });
+await p.waitForSelector("#sched svg");
+ok((await text("#schedTxt")).includes("trees a year"), "schedule panel explains the programme");
+await p.evaluate(() => { const y = document.getElementById("years"); y.value = 8; y.dispatchEvent(new Event("input")); });
+await p.waitForTimeout(300);
+ok(p.url().includes("y=8"), "years are kept in the share link");
+await p.uncheck("#replant"); await p.waitForTimeout(300);
+ok((await text("#schedTxt")).includes("still standing"), "without replanting, survivors are reported");
+ok(p.url().includes("rp=0"), "replant setting kept in the link");
+await p.evaluate(() => document.getElementById("schedPanel").scrollIntoView());
+await shot("10-schedule.png");
+
+console.log("your block");
+await p.goto(BASE + "#/block/austin", { waitUntil: "networkidle" });
+await p.waitForSelector(".bp-quick button");
+await shot("11-block-start.png");
+await p.locator(".bp-quick button").first().click();
+await p.waitForSelector(".bp-big");
+ok(/[+−]\d+\.\d°F/.test(await text(".bp-big")), "block shows its heat");
+ok(/#\/block\/austin\/\d{12}/.test(p.url()), "block link is shareable");
+const letter = await p.inputValue("#letter");
+ok(/block group \d{12}/.test(letter) && letter.includes("Sources:"), "council letter has the GEOID and sources");
+await shot("12-block-result.png");
+await p.goto(BASE + "#/block/seattle/" + (await p.evaluate(async () => (await (await fetch("data/cities/seattle.json")).json()).features[5].id)), { waitUntil: "networkidle" });
+await p.waitForSelector(".bp-big");
+ok((await text(".bp-lede")).includes("Seattle"), "deep link opens a Seattle block");
+await p.click(".bp-map path:nth-child(40)");
+ok(/#\/block\/seattle\/\d{12}/.test(p.url()), "clicking the map picks a block");
+
+console.log("method + settings visuals");
+await p.goto(BASE + "#/method", { waitUntil: "networkidle" });
+await p.waitForSelector("#scatter svg rect");
+ok((await p.locator("#scatter svg rect").count()) > 500, "method scatter draws every block group");
+await shot("13-method.png");
+await p.goto(BASE + "#/settings", { waitUntil: "networkidle" });
+await p.waitForSelector("#stChart path");
+await p.fill("input[name=COOL_CEIL]", "3"); await p.waitForTimeout(200);
+ok((await text("#stCap")).includes("person-°F"), "settings preview responds");
+await p.click("#reset");
 
 console.log("mobile");
 const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

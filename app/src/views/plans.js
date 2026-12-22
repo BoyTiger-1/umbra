@@ -1,7 +1,7 @@
 import * as store from "../store.js";
-import { loadCity } from "../data.js";
+import { loadCity, cityIndex } from "../data.js";
 import { go } from "../router.js";
-import { $, $$, fmt, pct, esc, money, when, svgMap, planFill, toast, loading } from "../ui.js";
+import { $, $$, fmt, pct, esc, money, when, svgMap, planFill, anomColor, toast, loading } from "../ui.js";
 
 export default async function plans() {
   const view = $("#view");
@@ -13,9 +13,12 @@ export default async function plans() {
 
   if (!list.length) {
     view.innerHTML = `<div class="pagehead"><h1>Saved plans</h1></div>
-      <div class="state empty"><h2>No saved plans yet</h2>
-      <p>Open a city, set a budget, and press <b>Save plan</b>. Saved plans can be compared side by side and printed as a council report.</p>
-      <p><a class="btn primary" href="#/city/austin?b=20000&l=2">Start with the Austin sample</a></p></div>`;
+      <p class="lede pl-empty">No plans saved in this browser yet. Pick a city, set a budget and press <b>Save plan</b>. Saved plans can be compared side by side and printed as a council report.</p>
+      <div class="pl-start" id="plStart"></div>`;
+    const idx = (await cityIndex()).filter((c) => !c.custom);
+    $("#plStart").innerHTML = idx.map((c) => `<a class="pl-city" href="#/city/${esc(c.id)}?b=20000&l=2" data-id="${esc(c.id)}"><div class="th"></div>
+      <span class="nm">${esc(c.city)}</span><span class="dim">${fmt(c.n)} block groups · ${(c.pop / 1e6).toFixed(2)}M people</span></a>`).join("");
+    for (const a of $$(".pl-city")) loadCity(a.dataset.id).then((city) => { a.querySelector(".th").innerHTML = svgMap(city.features, (f) => anomColor(f.heat), { w: 300, h: 220, pad: 6, sw: 0, pixel: 3 }); }).catch(() => {});
     return;
   }
 

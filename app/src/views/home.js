@@ -80,14 +80,14 @@ export default async function home(ctx = {}) {
           That is ${f1(ev.lift)}× the relief of the better of the two usual ways, planting evenly or hottest-first, and provably within ${within} of the best possible plan.</p>
         <p class="dim">${fmt(funded)} blocks are funded, in teal. The East Riverside block gets ${fmt(ourTrees)} trees.</p>
         <p class="ctas"><a class="btn primary big" id="sample" href="#/city/austin?b=${BUDGET}&l=${LAMBDA}">Open this plan</a>
-          <a class="btn big" href="#/import?tab=city">Use your own city</a></p>
+          <a class="btn big" href="#/block">How hot is my block?</a></p>
         ${plans.length ? `<p class="dim">You have ${plans.length} saved plan${plans.length > 1 ? "s" : ""}. <a href="#/plans">Pick up where you left off</a>.</p>` : ""}
       </div>
     </section>
   </div>
 
   <section class="band cities" aria-labelledby="h-cities">
-    <div class="bandhead"><h2 id="h-cities">Five cities, ${(people / 1e6).toFixed(1)} million people.</h2>
+    <div class="bandhead"><h2 id="h-cities">${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][builtin.length] || builtin.length} cities, ${(people / 1e6).toFixed(1)} million people.</h2>
       <p class="dim">National open data: Census ACS, Landsat surface temperature, ESA WorldCover canopy, the 1930s HOLC maps.
         The same pipeline runs for any US city, or upload your own zones.</p></div>
     <table class="citytable">

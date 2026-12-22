@@ -2,7 +2,7 @@ import * as store from "../store.js";
 import { cityIndex, loadCity, forget } from "../data.js";
 import { parseSites, guessMapping, parseCity, CITY_FIELDS } from "../importer.js";
 import { go } from "../router.js";
-import { $, $$, fmt, pct, esc, when, svgMap, HEAT, heatT, download, toast, loading, errorState } from "../ui.js";
+import { $, $$, fmt, pct, esc, when, svgMap, HEAT, heatT, anomColor, download, toast, loading, errorState } from "../ui.js";
 
 export default async function importView({ q }) {
   const view = $("#view");
@@ -46,12 +46,14 @@ async function sitesPane(idx, cityId) {
         <div class="btnrow small"><button class="btn ghost" data-tpl="rules" type="button">Rules template (CSV)</button><button class="btn ghost" data-tpl="sites" type="button">Sites template (CSV)</button><button class="btn ghost" data-tpl="geojson" type="button">No-plant zone (GeoJSON)</button></div>
       </details>
     </section>
-    <section class="panel" id="result"><h2>3 · Check what matched</h2><p class="note">Nothing loaded yet.</p></section>
+    <section class="panel" id="result"></section>
   </div>
   <section class="panel wide"><h2>Saved site files</h2><div id="saved"></div></section>`;
 
   let city = await loadCity(cityId).catch(() => null);
-  $("#impCity").onchange = async (e) => { city = await loadCity(e.target.value); cityId = e.target.value; savedList(); $("#result").innerHTML = `<h2>3 · Check what matched</h2><p class="note">Nothing loaded yet.</p>`; };
+  const emptyResult = () => { if (city) $("#result").innerHTML = `<h2>3 · Check what matched</h2><div class="imp-empty">${svgMap(city.features, (f) => anomColor(f.heat), { w: 520, h: 360, sw: 0, pixel: 4 })}<p class="note">Blocks your file touches will light up here in teal. Nothing leaves this browser.</p></div>`; };
+  emptyResult();
+  $("#impCity").onchange = async (e) => { city = await loadCity(e.target.value); cityId = e.target.value; savedList(); emptyResult(); };
   const handle = async (name, text) => {
     if (!city) { toast("Couldn't load the city data.", "warn"); return; }
     const res = parseSites(text, name, city.features);
