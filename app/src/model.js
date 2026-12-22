@@ -1,82 +1,100 @@
 /* ───────────────────────────────────────────────────────────────────────────
    Umbra — canopy→cooling model and budget allocator.
 
-   The question Umbra answers: given a fixed tree-planting budget (in trees),
-   WHERE should a city plant to buy the most heat relief for the people who need
-   it most? This file holds the math. It is deliberately separate from the UI so
-   the assumptions stay inspectable and tunable.
+   The question: given a fixed tree-planting budget, WHERE should a city plant to
+   buy the most heat relief for the people who need it most?
 
    Units
    -----
-   - canopy, goal, gap          : fraction of land area (0..1)
-   - heat                       : surface-temperature anomaly, °F vs the city mean
-   - step                       : one 0.5-percentage-point rise in a block group's canopy
-   - benefit                    : "person-degrees" = people × °F of cooling delivered
+   canopy, goal, gap : fraction of land area (0..1)
+   heat              : summer surface-temperature anomaly, °F vs the city mean
+   step              : one 0.5-percentage-point rise in a block group's canopy
+   relief            : "person-degrees" = people × °F of cooling delivered
 
-   The cooling response is CONCAVE in added canopy (diminishing returns), so the
-   total objective is a sum of concave functions — i.e. submodular over discrete
-   planting steps. That is exactly the setting where a greedy allocator that always
-   takes the highest marginal-benefit-per-tree step carries the classic
-   (1 − 1/e) ≈ 63% worst-case optimality guarantee. See chooseGreedy().
+   The cooling response is CONCAVE in added canopy, so the objective is a sum of
+   concave functions over discrete planting steps. A greedy allocator that always
+   buys the step with the most relief per tree is therefore near-optimal, and the
+   continuous relaxation (all steps sorted by relief-per-tree, budget filled
+   fractionally) is solved exactly — a hard upper bound no plan can beat.
    ─────────────────────────────────────────────────────────────────────────── */
 
-export const PARAMS = {
+export const DEFAULTS = Object.freeze({
   STEP: 0.005,          // canopy added per step (0.5 percentage point)
   TAU: 0.12,            // saturation scale of the cooling curve (canopy fraction)
   COOL_FLOOR: 1.0,      // °F of max cooling even in already-cool blocks
   COOL_PER_HEAT: 0.42,  // extra °F of max cooling per °F of positive heat anomaly
   COOL_CEIL: 6.0,       // cap on max achievable cooling in one block group (°F)
   CROWN_SQFT: 600,      // canopy footprint of one mature shade tree
+  GOAL: 0.40,           // canopy goal used to compute each block's planting headroom
+  COST_PER_TREE: 350,   // US$ to plant and establish one street tree (planning figure)
   SQFT_PER_KM2: 10763910,
-};
+});
+
+export const PARAMS = { ...DEFAULTS };
+export function setParams(p = {}) {
+  for (const k of Object.keys(DEFAULTS)) if (p[k] !== "" && p[k] != null && Number.isFinite(+p[k])) PARAMS[k] = +p[k];
+  return PARAMS;
+}
+export function resetParams() { Object.assign(PARAMS, DEFAULTS); return PARAMS; }
+
+/* Planting headroom. A block's own goal (if the data carries one) wins over the
+   city-wide setting; a block already above the goal has no headroom. */
+export function gapOf(bg) {
+  const goal = Number.isFinite(bg.goal) ? bg.goal : PARAMS.GOAL;
+  return Math.max(0, goal - bg.canopy);
+}
 
 /* Maximum cooling a block group could reach if its canopy gap were fully closed.
-   Hot, bare blocks have the most heat to shed and show the largest measured LST
-   drops when greened, so Cmax scales with the current positive heat anomaly. */
+   Hot, bare blocks have the most heat to shed, so Cmax grows with positive heat. */
 export function maxCooling(bg) {
   const c = PARAMS.COOL_FLOOR + PARAMS.COOL_PER_HEAT * Math.max(bg.heat, 0);
   return Math.min(c, PARAMS.COOL_CEIL);
 }
 
-/* Cumulative cooling (°F) in a block group after adding `x` canopy fraction.
-   Saturating exponential: fast early relief, diminishing as the block fills in. */
+/* Cumulative cooling (°F) after adding `x` canopy fraction. Saturating exponential,
+   capped at the block's headroom. */
 export function coolingAt(bg, x) {
-  const cap = x >= bg.gap ? bg.gap : x;        // can't exceed the equity goal
+  const g = gapOf(bg);
+  const cap = x >= g ? g : x;
   return maxCooling(bg) * (1 - Math.exp(-cap / PARAMS.TAU));
 }
 
-/* Trees needed to raise one block group's canopy by one STEP, from its area. */
+/* Trees needed to raise one block group's canopy by one STEP, from its land area. */
 export function treesPerStep(bg) {
   const sqft = PARAMS.STEP * bg.land_km2 * PARAMS.SQFT_PER_KM2;
   return Math.max(1, Math.round(sqft / PARAMS.CROWN_SQFT));
 }
 
 export function maxSteps(bg) {
-  return Math.max(0, Math.floor(bg.gap / PARAMS.STEP + 1e-9));
+  return Math.max(0, Math.floor(gapOf(bg) / PARAMS.STEP + 1e-9));
 }
 
-/* ── Equity weighting ──────────────────────────────────────────────────────
-   vuln ∈ [0,1] blends the data's vulnerability signals: economic hardship,
-   age-based heat sensitivity (very young + elderly, via the dependency ratio),
-   a formal environmental-justice disadvantage flag, and the legacy of redlining
-   (HOLC grade D blocks are measurably hotter and less green today).
-   weight = 1 + lambda·vuln. lambda = 0 turns equity off (pure people × cooling). */
-/* Student-housing correction. The ACS counts off-campus college students living on
-   little income as "in poverty", so block groups around a university read as 90–100%
-   poor while having almost no children or seniors. Those blocks are real heat
-   exposure but not the economic hardship the weight is meant to capture, so
-   their poverty term counts at a quarter. In Austin this catches the blocks
-   around UT and the student apartments off Riverside. */
+/* ── vulnerability ──────────────────────────────────────────────────────────
+   v ∈ [0,1] blends signals any US city has from the ACS: economic hardship,
+   age-based heat sensitivity (young children + elderly via the dependency ratio)
+   and race, plus the legacy of redlining where HOLC maps exist. An optional `ej`
+   flag (custom data) adds a little.
+
+   Student-housing correction: the ACS counts off-campus college students living on
+   little income as "in poverty", so blocks around a university read as 90-100% poor
+   with almost no children or seniors. Their poverty term counts at a quarter. */
 export function studentLikely(bg) {
   return bg.pov >= 0.5 && bg.child < 0.05 && bg.senior < 0.05;
 }
 
+export function vulnParts(bg) {
+  const pov = (studentLikely(bg) ? 0.25 : 1) * (bg.pov || 0);
+  return [
+    ["poverty", 0.45 * pov],
+    ["age dependency", 0.30 * Math.min(bg.dep || 0, 1)],
+    ["people of color", 0.25 * (bg.poc || 0)],
+    ["redlining", bg.holc === "D" ? 0.15 : bg.holc === "C" ? 0.07 : 0],
+    ["EJ flag", bg.ej ? 0.10 : 0],
+  ];
+}
+
 export function vulnerability(bg) {
-  const dep = Math.min(bg.dep / 1.0, 1);            // dependency ratio, soft-capped
-  const pov = studentLikely(bg) ? 0.25 * bg.pov : bg.pov;
-  let v = 0.42 * pov + 0.24 * dep + 0.18 * bg.poc + 0.16 * bg.ej;
-  if (bg.holc === "D") v += 0.15;                   // redlining legacy bump
-  else if (bg.holc === "C") v += 0.07;
+  const v = vulnParts(bg).reduce((s, [, x]) => s + x, 0);
   return Math.max(0, Math.min(1, v));
 }
 
@@ -84,193 +102,171 @@ export function weightOf(bg, lambda) {
   return 1 + lambda * vulnerability(bg);
 }
 
-/* Marginal benefit (person-degrees) of the next step in bg, given it already
-   has `stepsDone` steps. Decreasing in stepsDone ⇒ concave ⇒ submodular. */
-function marginalBenefit(bg, stepsDone, lambda) {
-  const x0 = stepsDone * PARAMS.STEP;
-  const x1 = x0 + PARAMS.STEP;
-  const dCool = coolingAt(bg, x1) - coolingAt(bg, x0);
-  return weightOf(bg, lambda) * bg.pop * dCool;
+/* ── constraints ────────────────────────────────────────────────────────────
+   opts = { exclude: Set<index>, cap: Map<index, maxTrees>, must: Map<index, minTrees> }
+   cap     — at most this many trees in a block (e.g. counted plantable sites)
+   exclude — never plant here (cap 0)
+   must    — commitments: at least this many trees, funded before optimisation   */
+function limits(features, opts = {}) {
+  const cost = features.map(treesPerStep);
+  const cap = features.map((bg, i) => {
+    if (opts.exclude?.has(i)) return 0;
+    let s = maxSteps(bg);
+    if (opts.cap?.has(i)) s = Math.min(s, Math.floor(opts.cap.get(i) / cost[i]));
+    return Math.max(0, s);
+  });
+  return { cost, cap };
 }
 
-/* ── Greedy submodular allocator ───────────────────────────────────────────
-   Repeatedly spend on the step with the best benefit-per-tree until the tree
-   budget runs out. A binary max-heap keeps it O(S log n) for S steps taken. */
-export function chooseGreedy(features, budgetTrees, lambda) {
-  const steps = features.map(() => 0);
-  const cost = features.map(treesPerStep);
-  const cap = features.map(maxSteps);
+function seedMust(features, opts, cost, cap, steps, budget) {
+  let spent = 0;
+  if (!opts.must) return 0;
+  for (const [i, trees] of opts.must) {
+    const want = Math.min(cap[i], Math.ceil(trees / cost[i]));
+    while (steps[i] < want && spent + cost[i] <= budget) { steps[i]++; spent += cost[i]; }
+  }
+  return spent;
+}
 
-  // heap of {ratio, benefit, i} — ratio = benefit per tree of each BG's next step
+function stepBenefit(bg, k, lambda) {
+  return weightOf(bg, lambda) * bg.pop * (coolingAt(bg, (k + 1) * PARAMS.STEP) - coolingAt(bg, k * PARAMS.STEP));
+}
+
+/* ── greedy allocator (binary max-heap, O(S log n)) ────────────────────────── */
+export function chooseGreedy(features, budgetTrees, lambda, opts = {}) {
+  const { cost, cap } = limits(features, opts);
+  const steps = features.map(() => 0);
+  let spent = seedMust(features, opts, cost, cap, steps, budgetTrees);
+
   const heap = [];
   const push = (n) => {
     heap.push(n); let i = heap.length - 1;
-    while (i > 0) { const p = (i - 1) >> 1;
-      if (heap[p].ratio >= heap[i].ratio) break;
-      [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+    while (i > 0) { const p = (i - 1) >> 1; if (heap[p].ratio >= heap[i].ratio) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
   };
   const pop = () => {
     const top = heap[0], last = heap.pop();
     if (heap.length) { heap[0] = last; let i = 0;
-      for (;;) { const l = 2*i+1, r = 2*i+2; let m = i;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
         if (l < heap.length && heap[l].ratio > heap[m].ratio) m = l;
         if (r < heap.length && heap[r].ratio > heap[m].ratio) m = r;
         if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
     return top;
   };
-  const node = (i) => {
-    const b = marginalBenefit(features[i], steps[i], lambda);
-    return { i, benefit: b, ratio: b / cost[i] };
-  };
-  features.forEach((f, i) => { if (cap[i] > 0) push(node(i)); });
+  const node = (i) => { const b = stepBenefit(features[i], steps[i], lambda); return { i, ratio: b / cost[i] }; };
+  features.forEach((_, i) => { if (steps[i] < cap[i]) push(node(i)); });
 
-  let spent = 0, benefit = 0, taken = 0;
-  const order = [];                    // sequence of BG indices funded (for the reveal)
+  const order = [];
+  steps.forEach((s, i) => { if (s > 0) order.push(i); });
   while (heap.length && spent < budgetTrees) {
-    const top = pop();
-    const i = top.i;
-    if (steps[i] >= cap[i]) continue;
-    if (spent + cost[i] > budgetTrees) continue;   // skip steps we can't afford
-    steps[i] += 1; spent += cost[i]; benefit += top.benefit; taken += 1;
+    const { i } = pop();
+    if (steps[i] >= cap[i] || spent + cost[i] > budgetTrees) continue;
+    steps[i] += 1; spent += cost[i];
     if (steps[i] === 1) order.push(i);
     if (steps[i] < cap[i]) push(node(i));
   }
-
-  return summarize(features, steps, lambda, { spent, benefit, taken, order });
+  return summarize(features, steps, lambda, { spent, order });
 }
 
-/* Baseline: pour the whole budget into the hottest blocks first (common instinct),
-   ignoring population and equity, until it runs out. */
-export function chooseHottestFirst(features, budgetTrees, lambda) {
-  const idx = features.map((_, i) => i).sort((a, b) => features[b].heat - features[a].heat);
-  return fillByOrder(features, idx, budgetTrees, lambda);
-}
-
-/* Baseline: "same share for everyone" — close every block's canopy gap by the
-   same percentage, choosing the largest percentage the budget can pay for, then
-   top up leftovers round-robin. This is the common fair-share instinct. */
-export function chooseSpread(features, budgetTrees, lambda) {
-  const cost = features.map(treesPerStep);
-  const cap = features.map(maxSteps);
-  const at = (f) => features.map((_, i) => Math.floor(f * cap[i]));
-  const spend = (st) => st.reduce((s, k, i) => s + k * cost[i], 0);
-  let lo = 0, hi = 1;
-  for (let it = 0; it < 40; it++) {
-    const mid = (lo + hi) / 2;
-    if (spend(at(mid)) <= budgetTrees) lo = mid; else hi = mid;
-  }
-  const steps = at(lo);
-  let spent = spend(steps), moved = true;
-  while (moved) {                      // round-robin top-up with what's left
-    moved = false;
-    for (let i = 0; i < features.length; i++) {
-      if (steps[i] < cap[i] && spent + cost[i] <= budgetTrees) {
-        steps[i]++; spent += cost[i]; moved = true;
-      }
-    }
-  }
-  return summarize(features, steps, lambda, { spent, fraction: lo });
-}
-
-/* ── Optimality certificate ────────────────────────────────────────────────
-   Each block's per-tree marginal returns only fall as it fills (concavity), so
-   sorting EVERY possible step in the city by benefit-per-tree and filling the
-   budget fractionally solves the continuous relaxation exactly. No integer plan
-   can beat that value, so it is a hard upper bound; the UI reports how close the
-   greedy plan gets to it. */
-export function upperBound(features, budgetTrees, lambda) {
-  const all = [];
-  features.forEach((bg, i) => {
-    const c = treesPerStep(bg), w = weightOf(bg, lambda), n = maxSteps(bg);
-    for (let k = 0; k < n; k++) {
-      const b = w * bg.pop * (coolingAt(bg, (k + 1) * PARAMS.STEP) - coolingAt(bg, k * PARAMS.STEP));
-      all.push([b / c, b, c]);
-    }
-  });
-  all.sort((a, b) => b[0] - a[0]);
-  let left = budgetTrees, val = 0;
-  for (const [, b, c] of all) {
-    if (left <= 0) break;
-    if (c <= left) { val += b; left -= c; }
-    else { val += b * (left / c); left = 0; }
-  }
-  return val;
-}
-
-function fillByOrder(features, order, budgetTrees, lambda) {
+/* Baseline: pour the budget into the hottest blocks first, ignoring people. */
+export function chooseHottestFirst(features, budgetTrees, lambda, opts = {}) {
+  const { cost, cap } = limits(features, opts);
   const steps = features.map(() => 0);
-  const cost = features.map(treesPerStep);
-  const cap = features.map(maxSteps);
-  let spent = 0;
-  for (const i of order) {
-    while (steps[i] < cap[i] && spent + cost[i] <= budgetTrees) {
-      steps[i]++; spent += cost[i];
-    }
+  let spent = seedMust(features, opts, cost, cap, steps, budgetTrees);
+  const idx = features.map((_, i) => i).sort((a, b) => features[b].heat - features[a].heat);
+  for (const i of idx) {
+    while (steps[i] < cap[i] && spent + cost[i] <= budgetTrees) { steps[i]++; spent += cost[i]; }
     if (spent >= budgetTrees) break;
   }
   return summarize(features, steps, lambda, { spent });
 }
 
+/* Baseline: close every block's gap by the same percentage (fair-share instinct),
+   the largest percentage the budget allows, then top up leftovers round-robin. */
+export function chooseSpread(features, budgetTrees, lambda, opts = {}) {
+  const { cost, cap } = limits(features, opts);
+  const base = features.map(() => 0);
+  seedMust(features, opts, cost, cap, base, budgetTrees);
+  const at = (f) => base.map((b, i) => Math.max(b, Math.floor(f * cap[i])));
+  const spend = (st) => st.reduce((s, k, i) => s + k * cost[i], 0);
+  let lo = 0, hi = 1;
+  for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (spend(at(mid)) <= budgetTrees) lo = mid; else hi = mid; }
+  const steps = at(lo);
+  let spent = spend(steps), moved = true;
+  while (moved) {
+    moved = false;
+    for (let i = 0; i < features.length; i++)
+      if (steps[i] < cap[i] && spent + cost[i] <= budgetTrees) { steps[i]++; spent += cost[i]; moved = true; }
+  }
+  return summarize(features, steps, lambda, { spent, fraction: lo });
+}
+
+/* ── optimality certificate ────────────────────────────────────────────────
+   Commitments are fixed first. Every remaining step's relief-per-tree falls as its
+   block fills, so sorting all of them and filling the rest of the budget
+   fractionally solves the relaxation exactly: an upper bound on any plan that
+   honours the same constraints. */
+export function upperBound(features, budgetTrees, lambda, opts = {}) {
+  const { cost, cap } = limits(features, opts);
+  const steps = features.map(() => 0);
+  const spent = seedMust(features, opts, cost, cap, steps, budgetTrees);
+  let val = 0;
+  steps.forEach((k, i) => { for (let j = 0; j < k; j++) val += stepBenefit(features[i], j, lambda); });
+  const all = [];
+  features.forEach((bg, i) => {
+    for (let k = steps[i]; k < cap[i]; k++) { const b = stepBenefit(bg, k, lambda); all.push([b / cost[i], b, cost[i]]); }
+  });
+  all.sort((a, b) => b[0] - a[0]);
+  let left = budgetTrees - spent;
+  for (const [, b, c] of all) {
+    if (left <= 0) break;
+    if (c <= left) { val += b; left -= c; } else { val += b * (left / c); left = 0; }
+  }
+  return val;
+}
+
+/* Cumulative relief vs trees for the relaxation (the concave curve the UI draws). */
+export function reliefCurve(features, lambda, xmax, opts = {}) {
+  const { cost, cap } = limits(features, opts);
+  const all = [];
+  features.forEach((bg, i) => { for (let k = 0; k < cap[i]; k++) { const b = stepBenefit(bg, k, lambda); all.push([b / cost[i], b, cost[i]]); } });
+  all.sort((a, b) => b[0] - a[0]);
+  const pts = [[0, 0]]; let t = 0, v = 0;
+  for (const [, b, c] of all) { t += c; v += b; if (t > xmax) break; pts.push([t, v]); }
+  return pts;
+}
+
 /* Roll an allocation up into the numbers the UI shows. */
 export function summarize(features, steps, lambda, extra = {}) {
-  let personDeg = 0, vulnPersonDeg = 0, treesTrue = 0, peopleReached = 0;
-  const perBG = new Array(features.length).fill(0);   // °F cooling delivered per BG
+  let personDeg = 0, vulnPersonDeg = 0, trees = 0, peopleReached = 0;
+  const perBG = new Array(features.length).fill(0);
+  const treesBG = new Array(features.length).fill(0);
   features.forEach((bg, i) => {
     if (steps[i] <= 0) return;
-    const x = steps[i] * PARAMS.STEP;
-    const cool = coolingAt(bg, x);
+    const cool = coolingAt(bg, steps[i] * PARAMS.STEP);
     perBG[i] = cool;
+    treesBG[i] = steps[i] * treesPerStep(bg);
     personDeg += bg.pop * cool;
     vulnPersonDeg += weightOf(bg, lambda) * bg.pop * cool;
-    treesTrue += steps[i] * treesPerStep(bg);
+    trees += treesBG[i];
     peopleReached += bg.pop;
   });
-  return {
-    personDegrees: personDeg,
-    vulnPersonDegrees: vulnPersonDeg,
-    trees: treesTrue,
-    peopleReached,
-    blocksFunded: steps.filter((s) => s > 0).length,
-    steps, perBG, lambda, ...extra,
-  };
+  return { personDegrees: personDeg, vulnPersonDegrees: vulnPersonDeg, trees, peopleReached,
+    blocksFunded: steps.filter((s) => s > 0).length, steps, perBG, treesBG, lambda, ...extra };
 }
 
-/* Total trees required to close every canopy gap in the city — the slider's max. */
-export function fullBuildTrees(features) {
-  return features.reduce((s, bg) => s + maxSteps(bg) * treesPerStep(bg), 0);
+/* Trees required to close every canopy gap — the "finish the job" number. */
+export function fullBuildTrees(features, opts = {}) {
+  const { cost, cap } = limits(features, opts);
+  return cap.reduce((s, k, i) => s + k * cost[i], 0);
 }
 
-/* Marginal-benefit curve: person-degrees bought by each successive 1,000 trees,
-   under the greedy plan. Shows the diminishing returns the model is built on. */
-export function marginalCurve(features, budgetTrees, lambda, buckets = 40) {
-  const cap = features.map(maxSteps);
-  const cost = features.map(treesPerStep);
-  const steps = features.map(() => 0);
-  const bench = (i) => marginalBenefit(features[i], steps[i], lambda);
-  // simple repeated-scan greedy (buckets are coarse; fine for a chart)
-  const bucketSize = Math.max(1, budgetTrees / buckets);
-  const pts = [{ trees: 0, personDeg: 0, marginal: 0 }];
-  let spent = 0, cum = 0, nextMark = bucketSize, lastCum = 0, lastTrees = 0;
-  // priority via linear scan is O(n) per step; cap steps for performance
-  const totalStepsCap = 20000;
-  let guard = 0;
-  while (spent < budgetTrees && guard++ < totalStepsCap) {
-    let best = -1, bestRatio = 0, bestBen = 0;
-    for (let i = 0; i < features.length; i++) {
-      if (steps[i] >= cap[i] || spent + cost[i] > budgetTrees) continue;
-      const b = bench(i), r = b / cost[i];
-      if (r > bestRatio) { bestRatio = r; best = i; bestBen = b; }
-    }
-    if (best < 0) break;
-    steps[best]++; spent += cost[best]; cum += bestBen;
-    if (spent >= nextMark) {
-      pts.push({ trees: spent, personDeg: cum,
-                 marginal: (cum - lastCum) / Math.max(1, spent - lastTrees) });
-      lastCum = cum; lastTrees = spent; nextMark += bucketSize;
-    }
-  }
-  if (pts[pts.length - 1].trees < spent)
-    pts.push({ trees: spent, personDeg: cum,
-               marginal: (cum - lastCum) / Math.max(1, spent - lastTrees) });
-  return pts;
+/* Everything a view needs for one scenario, in one call. */
+export function evaluate(features, budget, lambda, opts = {}) {
+  const g = chooseGreedy(features, budget, lambda, opts);
+  const s = chooseSpread(features, budget, lambda, opts);
+  const h = chooseHottestFirst(features, budget, lambda, opts);
+  const ub = upperBound(features, budget, lambda, opts);
+  const g0 = lambda === 0 ? g : chooseGreedy(features, budget, 0, opts);
+  return { g, s, h, ub, g0, optimality: ub > 0 ? g.vulnPersonDegrees / ub : 1,
+    lift: g.vulnPersonDegrees / Math.max(1e-9, Math.max(s.vulnPersonDegrees, h.vulnPersonDegrees)) };
 }

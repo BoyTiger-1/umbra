@@ -1,0 +1,110 @@
+[
+ {
+  "id": "austin",
+  "city": "Austin, TX",
+  "climate": "hot-humid",
+  "n": 602,
+  "pop": 939810,
+  "goal": 0.4,
+  "goal_note": "Umbra default (40%)",
+  "canopy": 0.433,
+  "heat_spread": 13.4,
+  "holc": 103,
+  "scenes": [
+   "2024-08-21",
+   "2023-08-11",
+   "2023-07-18",
+   "2025-09-09"
+  ],
+  "center": [
+   -97.7515,
+   30.302
+  ]
+ },
+ {
+  "id": "phoenix",
+  "city": "Phoenix, AZ",
+  "climate": "hot-dry",
+  "n": 1021,
+  "pop": 1622201,
+  "goal": 0.25,
+  "goal_note": "Phoenix 2010 Tree and Shade Master Plan: 25% tree and shade cover by 2030",
+  "canopy": 0.076,
+  "heat_spread": 9.9,
+  "holc": 63,
+  "scenes": [
+   "2025-07-29",
+   "2025-06-19",
+   "2024-09-12",
+   "2024-09-04"
+  ],
+  "center": [
+   -112.0854,
+   33.5295
+  ]
+ },
+ {
+  "id": "houston",
+  "city": "Houston, TX",
+  "climate": "hot-humid",
+  "n": 1600,
+  "pop": 2288593,
+  "goal": 0.4,
+  "goal_note": "Umbra default (40%)",
+  "canopy": 0.371,
+  "heat_spread": 19.5,
+  "holc": 224,
+  "scenes": [
+   "2022-07-09",
+   "2023-06-02"
+  ],
+  "center": [
+   -95.4252,
+   29.7527
+  ]
+ },
+ {
+  "id": "atlanta",
+  "city": "Atlanta, GA",
+  "climate": "hot-humid",
+  "n": 425,
+  "pop": 497998,
+  "goal": 0.5,
+  "goal_note": "Umbra default (50%; Atlanta averages about half canopy already)",
+  "canopy": 0.548,
+  "heat_spread": 18.0,
+  "holc": 186,
+  "scenes": [
+   "2023-08-27",
+   "2025-09-09",
+   "2022-06-21",
+   "2024-06-26"
+  ],
+  "center": [
+   -84.4044,
+   33.7666
+  ]
+ },
+ {
+  "id": "philadelphia",
+  "city": "Philadelphia, PA",
+  "climate": "mixed-humid",
+  "n": 1271,
+  "pop": 1580054,
+  "goal": 0.3,
+  "goal_note": "Philadelphia Greenworks / Philly Tree Plan: 30% canopy in every neighborhood",
+  "canopy": 0.174,
+  "heat_spread": 12.2,
+  "holc": 1111,
+  "scenes": [
+   "2024-09-03",
+   "2024-09-11",
+   "2023-09-01",
+   "2022-07-04"
+  ],
+  "center": [
+   -75.1482,
+   39.9994
+  ]
+ }
+]

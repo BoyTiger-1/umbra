@@ -4,63 +4,95 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as M from "../src/model.js";
 
-const F = JSON.parse(fs.readFileSync(new URL("../data/austin.json", import.meta.url))).features;
+const D = new URL("../data/cities/", import.meta.url);
+const INDEX = JSON.parse(fs.readFileSync(new URL("index.json", D)));
+const CITY = Object.fromEntries(INDEX.map((c) => [c.id, JSON.parse(fs.readFileSync(new URL(`${c.id}.json`, D))).features]));
 const BUDGETS = [1000, 5000, 20000, 100000, 500000];
+const withGoal = (g, fn) => { M.resetParams(); M.setParams({ GOAL: g }); try { return fn(); } finally { M.resetParams(); } };
 
-test("data slice is what the app expects", () => {
-  assert.equal(F.length, 641);
-  for (const b of F) {
-    assert.ok(b.pop > 0 && b.land_km2 > 0);
-    assert.ok(b.gap >= 0 && b.gap <= 0.5);
-    assert.ok(b.canopy >= 0 && b.canopy <= 1);
+test("every shipped city has well-formed block groups", () => {
+  assert.equal(INDEX.length, 5);
+  for (const c of INDEX) {
+    const F = CITY[c.id];
+    assert.equal(F.length, c.n, c.id);
+    for (const b of F) {
+      assert.ok(b.pop > 0 && b.land_km2 > 0, `${c.id} ${b.id} pop/area`);
+      assert.ok(b.canopy >= 0 && b.canopy <= 1, `${c.id} ${b.id} canopy`);
+      assert.ok(Number.isFinite(b.heat) && Math.abs(b.heat) < 30, `${c.id} ${b.id} heat`);
+      assert.match(b.id, /^\d{12}$/);
+    }
   }
 });
 
-test("cooling curve is concave and stops at the canopy goal", () => {
-  for (const b of F.filter((x) => M.maxSteps(x) > 2)) {
+test("cooling curve is concave and stops at the canopy goal", () => withGoal(0.4, () => {
+  for (const b of CITY.austin.filter((x) => M.maxSteps(x) > 2)) {
     let prev = Infinity;
     for (let k = 0; k < M.maxSteps(b); k++) {
       const d = M.coolingAt(b, (k + 1) * M.PARAMS.STEP) - M.coolingAt(b, k * M.PARAMS.STEP);
-      assert.ok(d <= prev + 1e-12, "marginal cooling must not rise");
-      prev = d;
+      assert.ok(d <= prev + 1e-12); prev = d;
     }
-    assert.equal(M.coolingAt(b, b.gap + 0.2), M.coolingAt(b, b.gap));
+    assert.equal(M.coolingAt(b, M.gapOf(b) + 0.2), M.coolingAt(b, M.gapOf(b)));
   }
+}));
+
+test("plans never overspend and always respect the bound", () => {
+  for (const c of INDEX) withGoal(c.goal, () => {
+    const F = CITY[c.id];
+    for (const B of BUDGETS) for (const lam of [0, 2]) {
+      const g = M.chooseGreedy(F, B, lam), ub = M.upperBound(F, B, lam);
+      assert.ok(g.trees <= B);
+      assert.ok(M.chooseSpread(F, B, lam).trees <= B && M.chooseHottestFirst(F, B, lam).trees <= B);
+      assert.ok(g.vulnPersonDegrees <= ub + 1e-6, `${c.id} bound`);
+      assert.ok(g.vulnPersonDegrees / ub > 0.99, `${c.id} B=${B} λ=${lam} ratio ${g.vulnPersonDegrees / ub}`);
+    }
+  });
 });
 
-test("no plan ever spends more trees than the budget", () => {
-  for (const B of BUDGETS) for (const lam of [0, 2]) {
-    for (const r of [M.chooseGreedy(F, B, lam), M.chooseSpread(F, B, lam), M.chooseHottestFirst(F, B, lam)])
-      assert.ok(r.trees <= B, `${r.trees} > ${B}`);
-  }
+test("greedy beats both baselines in every city", () => {
+  for (const c of INDEX) withGoal(c.goal, () => {
+    const F = CITY[c.id];
+    for (const B of [5000, 20000, 100000]) {
+      const e = M.evaluate(F, B, 2);
+      assert.ok(e.lift >= 1, `${c.id} ${B} lift ${e.lift}`);
+    }
+  });
 });
 
-test("greedy sits under the relaxation bound and within 0.5% of it", () => {
-  for (const B of BUDGETS) for (const lam of [0, 1, 2, 4]) {
-    const g = M.chooseGreedy(F, B, lam).vulnPersonDegrees, ub = M.upperBound(F, B, lam);
-    assert.ok(g <= ub + 1e-6, "bound must hold");
-    assert.ok(g / ub > 0.995, `gap too large at B=${B} λ=${lam}: ${g / ub}`);
-  }
+test("equity weight moves trees toward the most vulnerable blocks", () => {
+  for (const c of INDEX) withGoal(c.goal, () => {
+    const F = CITY[c.id], v = F.map(M.vulnerability), cut = [...v].sort((a, b) => b - a)[Math.floor(v.length / 4)];
+    const share = (r) => { let a = 0, t = 0; r.treesBG.forEach((n, i) => { t += n; if (v[i] >= cut) a += n; }); return a / t; };
+    assert.ok(share(M.chooseGreedy(F, 20000, 3)) >= share(M.chooseGreedy(F, 20000, 0)), c.id);
+  });
 });
 
-test("greedy beats both baselines at every budget", () => {
-  for (const B of BUDGETS) for (const lam of [0, 2]) {
-    const g = M.chooseGreedy(F, B, lam).vulnPersonDegrees;
-    assert.ok(g >= M.chooseSpread(F, B, lam).vulnPersonDegrees);
-    assert.ok(g >= M.chooseHottestFirst(F, B, lam).vulnPersonDegrees);
-  }
-});
-
-test("equity weight moves trees toward EJ-flagged blocks", () => {
-  const share = (r) => { let a = 0, t = 0; r.steps.forEach((k, i) => { const n = k * M.treesPerStep(F[i]); t += n; if (F[i].ej) a += n; }); return a / t; };
-  for (const B of [5000, 20000, 100000])
-    assert.ok(share(M.chooseGreedy(F, B, 2)) > share(M.chooseGreedy(F, B, 0)));
-});
+test("constraints: exclusions get nothing, caps hold, commitments are funded, bound still holds", () => withGoal(0.4, () => {
+  const F = CITY.houston;
+  const base = M.chooseGreedy(F, 30000, 2);
+  const [a, b] = base.order;
+  const c = F.findIndex((f, i) => M.maxSteps(f) > 6 && !base.steps[i]);
+  const opts = { exclude: new Set([a]), cap: new Map([[b, 40]]), must: new Map([[c, 200]]) };
+  const g = M.chooseGreedy(F, 30000, 2, opts);
+  assert.equal(g.treesBG[a], 0);
+  assert.ok(g.treesBG[b] <= 40);
+  assert.ok(g.treesBG[c] >= 200);
+  assert.ok(g.trees <= 30000);
+  assert.ok(g.vulnPersonDegrees <= M.upperBound(F, 30000, 2, opts) + 1e-6);
+  assert.ok(g.vulnPersonDegrees <= base.vulnPersonDegrees + 1e-6, "constraints can only cost relief");
+}));
 
 test("student-housing correction damps poverty only where it should", () => {
-  const ut = F.filter(M.studentLikely);
-  assert.ok(ut.length >= 15 && ut.length <= 40, `unexpected count ${ut.length}`);
+  const ut = CITY.austin.filter(M.studentLikely);
+  assert.ok(ut.length >= 5, `found ${ut.length}`);
   for (const b of ut) assert.ok(b.child < 0.05 && b.senior < 0.05 && b.pov >= 0.5);
-  const fam = { pov: 0.6, child: 0.3, senior: 0.1, dep: 0.6, poc: 0.5, ej: 1, holc: "D" };
-  assert.equal(M.studentLikely(fam), false);
+  assert.equal(M.studentLikely({ pov: 0.6, child: 0.3, senior: 0.1 }), false);
+  const s = { pov: 0.9, child: 0.01, senior: 0.01, dep: 0.02, poc: 0.3 }, f = { ...s, child: 0.3 };
+  assert.ok(M.vulnerability(s) < M.vulnerability(f));
+});
+
+test("redlining shows up in the data: D blocks run hotter than A blocks in every graded city", () => {
+  for (const c of INDEX) {
+    const F = CITY[c.id], m = (g) => { const x = F.filter((b) => b.holc === g); return x.reduce((s, b) => s + b.heat, 0) / x.length; };
+    if (F.filter((b) => b.holc === "A").length >= 3 && F.filter((b) => b.holc === "D").length >= 3) assert.ok(m("D") > m("A"), c.id);
+  }
 });

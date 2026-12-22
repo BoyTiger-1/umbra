@@ -1,0 +1,58 @@
+import { cityIndex, loadCity } from "../data.js";
+import { DEFAULTS } from "../model.js";
+import { $, fmt, pct, esc } from "../ui.js";
+
+export default async function method() {
+  const view = $("#view");
+  view.className = "view-page prose";
+  const idx = await cityIndex().catch(() => []);
+  const v = await loadCity("austin").then((c) => c.validation).catch(() => null);
+  view.innerHTML = `
+  <div class="pagehead"><p class="eyebrow">Method</p><h1>How Umbra decides</h1>
+    <p class="lede">Umbra answers one planning question: with only so many trees, which blocks should get them so that people who are hot and vulnerable get the most cooling?</p></div>
+
+  <section><h2>1 · What we measure, per block group</h2>
+    <dl class="defs">
+      <dt>Who lives there</dt><dd>Population, share below the poverty line, share under 18 and over 65, and share who are people of color, from the Census Bureau's ACS 2023 5-year summary files (tables B01003, B01001, B03002, C17002).</dd>
+      <dt>How hot it gets</dt><dd>Landsat 8 and 9 Collection 2 surface temperature (band ST_B10) from clear summer passes in 2022–2025. Clouds, shadows, snow and water are masked with the QA_PIXEL band. Each block's mean is compared with the city mean for that pass, and the median across passes becomes its <i>heat anomaly</i> in °F.</dd>
+      <dt>How much shade it has</dt><dd>The share of land classed as tree cover in ESA WorldCover 2021 (10 m).</dd>
+      <dt>Redlining history</dt><dd>The HOLC grade covering at least 30% of the block, from the University of Richmond's Mapping Inequality.</dd>
+      <dt>Boundaries and names</dt><dd>Census TIGERweb block groups (at least half inside the city limit) and OpenStreetMap neighborhood names.</dd>
+    </dl>
+    <p>Every raster is read straight from cloud-optimized GeoTIFFs on Microsoft Planetary Computer, for the city's bounding box only. No accounts or API keys are needed, so the same pipeline (<code>pipeline/national.py</code>) works for any US city.</p></section>
+
+  <section id="validation"><h2>2 · Does it match an independent source?</h2>
+    ${v ? `<p>American Forests' Tree Equity Score publishes its own canopy and heat figures for Austin, built from different inputs (high-resolution canopy and its own Landsat processing). Matching the two datasets by block group:</p>
+    <table class="tbl"><thead><tr><th></th><th>Pearson r</th><th>Spearman ρ</th><th>Mean / spread</th></tr></thead><tbody>
+      <tr><th scope="row">Tree canopy</th><td class="mono">${v.canopy_pearson}</td><td class="mono">${v.canopy_spearman}</td><td>Umbra ${pct(v.canopy_mean_ours)} vs TES ${pct(v.canopy_mean_tes)}</td></tr>
+      <tr><th scope="row">Heat anomaly</th><td class="mono">${v.heat_pearson}</td><td class="mono">${v.heat_spearman}</td><td>spread ${v.heat_sd_ours}°F vs ${v.heat_sd_tes}°F</td></tr>
+    </tbody></table>
+    <p>That's ${v.matched} of ${v.tes_blocks} block groups matched. The rankings agree closely, and the ranking is what drives the allocation. Two differences are worth knowing.
+      WorldCover counts a 10 m pixel as "tree" when most of it is canopy, so Umbra's canopy reads about ${Math.round(100 * (v.canopy_mean_ours - v.canopy_mean_tes))} points higher on average.
+      And Umbra's heat anomalies are a little flatter because they're a median over several passes. Other cities haven't been cross-checked yet, so the report says that.</p>` : `<p>Validation data not available.</p>`}
+  </section>
+
+  <section><h2>3 · The cooling model</h2>
+    <p>Adding canopy <i>x</i> to a block cools it by <span class="mono">C<sub>max</sub> · (1 − e<sup>−x/${DEFAULTS.TAU}</sup>)</span>, with <i>x</i> capped at the canopy goal.
+      Hot, bare blocks have the most heat to shed, so <span class="mono">C<sub>max</sub> = ${DEFAULTS.COOL_FLOOR} + ${DEFAULTS.COOL_PER_HEAT} × max(heat anomaly, 0)</span>, at most ${DEFAULTS.COOL_CEIL}°F.
+      The curve is concave: the first trees on a bare block do the most.</p>
+    <p>Relief is people × °F, multiplied by <span class="mono">1 + λ·v</span>. The vulnerability <i>v</i> is 0.45·poverty + 0.30·age dependency + 0.25·people of color, plus 0.15 for HOLC D and 0.07 for HOLC C.
+      Blocks that look like student housing (at least half "in poverty" but under 5% children and under 5% seniors) count poverty at a quarter, because the ACS counts off-campus students on little income as poor.</p>
+    <p>One step adds 0.5 points of canopy, and its cost in trees comes from land area at ${DEFAULTS.CROWN_SQFT} sq ft of mature crown per tree. All of these are named constants you can change on the <a href="#/settings">settings</a> page.</p></section>
+
+  <section><h2>4 · The allocation, and the proof</h2>
+    <p>A binary max-heap holds each block's next step, keyed by relief per tree. Umbra keeps buying the top step until the budget runs out. Your limits are honoured throughout: excluded blocks get nothing, caps stop a block at its site capacity, and commitments are funded first.</p>
+    <p>Because every block's returns only fall, sorting every possible step in the city by relief per tree and filling the remaining budget fractionally solves the relaxed problem exactly. No real plan can beat that number. "Of the proven optimum" is the plan's relief divided by that bound.</p>
+    <p>The comparisons use the same budget and limits: <i>same % everywhere</i> closes every block's gap by an equal share; <i>hottest blocks first</i> fills the hottest blocks until money runs out.</p></section>
+
+  <section><h2>5 · Limits</h2>
+    <p>This is a prioritization tool, not a microclimate simulation. Without a planting-site file it doesn't know which lots can take a tree. It ignores maintenance, watering and survival, and it uses daytime surface temperature, which isn't the same as the air temperature people feel. Treat the output as a ranked shortlist for a forestry team to check on the ground.</p></section>
+
+  <section><h2>Cities and data credits</h2>
+    <table class="tbl"><thead><tr><th>City</th><th>Block groups</th><th>People</th><th>Landsat passes</th><th>Canopy goal</th></tr></thead><tbody>
+    ${idx.filter((c) => !c.custom).map((c) => `<tr><td>${esc(c.city)}</td><td class="mono">${fmt(c.n)}</td><td class="mono">${fmt(c.pop)}</td><td class="mono">${c.scenes.join(", ")}</td><td>${pct(c.goal)}<span class="sub">${esc(c.goal_note)}</span></td></tr>`).join("")}
+    </tbody></table>
+    <p class="note">US Census Bureau (ACS, TIGERweb) and USGS Landsat: public domain. ESA WorldCover: CC BY 4.0. Mapping Inequality, University of Richmond Digital Scholarship Lab: CC BY-NC-SA 4.0.
+      Neighborhood names © OpenStreetMap contributors, ODbL. Validation reference: American Forests Tree Equity Score, fetched at build time and not redistributed. Map library: Leaflet (BSD-2).</p></section>`;
+  if (location.hash.includes("#validation")) setTimeout(() => document.getElementById("validation")?.scrollIntoView(), 50);
+}

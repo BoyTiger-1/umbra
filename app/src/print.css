@@ -1,0 +1,13 @@
+/* Council report: print / Save as PDF. Everything but the document is hidden. */
+@page { size: Letter; margin: 14mm 14mm 16mm; }
+html, body { background: #fff !important; color: #111 !important; }
+.topnav, .grain, .noprint, .rtools, #toasts, .skip, .tip { display: none !important; }
+.view-report { background: #fff !important; padding: 0 !important; min-height: 0 !important; }
+.doc { box-shadow: none !important; padding: 0 !important; max-width: none !important; background: #fff !important; font-size: 10.5pt; }
+.doc h1 { font-size: 24pt; }
+.doc h2 { break-after: avoid; }
+.doc section, .doc .kpis, .doc table tr { break-inside: avoid; }
+.doc .pagebreak { break-before: page; }
+.doc .tbl.dense { font-size: 8.5pt; }
+.svgmap.light { background: #fff !important; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
