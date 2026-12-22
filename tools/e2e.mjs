@@ -2,7 +2,7 @@
 //   node tools/e2e.mjs            (from the project root)
 import { chromium } from "playwright";
 import fs from "node:fs";
-const E = process.env.CHROME || "/Users/ronit/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell";
+const E = process.env.CHROME;
 const BASE = "http://127.0.0.1:5107/";
 const OUT = new URL("../docs/", import.meta.url).pathname;
 const SHOTS = process.argv.includes("--shots");

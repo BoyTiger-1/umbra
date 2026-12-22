@@ -34,7 +34,7 @@ Saved plans, uploads and settings stay in the browser (IndexedDB and localStorag
     .venv/bin/python -W ignore pipeline/hero.py                  # landing-page block
     .venv/bin/python -W ignore pipeline/validate_austin.py       # fetches Tree Equity Score live, writes the validation file
 
-On the shared Mac, wrap each heavy run in `/Users/ronit/Documents/Kaggle/tools/memcap.sh 1` and keep threads at 2 or fewer. Downloads cache in `pipeline/cache/` (gitignored). A new city is one entry in `CITIES` at the top of `national.py`.
+Downloads cache in `pipeline/cache/` (gitignored). A new city is one entry in `CITIES` at the top of `national.py`.
 
 ## Deploy
 

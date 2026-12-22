@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-const exe = process.env.CHROME || "/Users/ronit/Library/Caches/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell";
+const exe = process.env.CHROME;
 const b = await chromium.launch({ executablePath: exe });
 const [w, h, out, route, act] = process.argv.slice(2);
 const p = await b.newPage({ viewport: { width: +w, height: +h } });
