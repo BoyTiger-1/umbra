@@ -2,8 +2,6 @@
 
 **Track:** Healthcare & Environmental
 
-**For UrbanForge / Smart Infrastructure entries:** lead with the infrastructure framing in "What it does" (trees as a maintained asset program with a budget, schedule, survival rate and replacement cost) and the forestry-office workflow: sites upload, GEOID CSV for GIS, council report.
-
 **Project name:** Umbra
 
 **Tagline (≤200 chars):**
