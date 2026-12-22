@@ -12,6 +12,8 @@ Open http://localhost:5107
 - `#/` landing page: one real Austin block, plant trees, then the city and the plan
 - `#/city/austin?b=20000&l=2` workspace (b = budget in trees, l = equity weight, g = canopy goal, ex = excluded blocks, mu = committed trees, sites = an uploaded site file)
 - `#/city/atlanta?b=30000&l=2` then pick "1930s redlining" on the map for the HOLC gap
+- `#/block`, `#/block/austin/484530023152` resident view: address search (OpenStreetMap Nominatim), heat ranking, council letter
+- `#/city/austin?b=20000&l=2&y=5` add `y` (years, 1-10) and `rp=0` (don't replant losses) for the multi-year schedule
 - `#/plans` saved plans; tick two and press Compare
 - `#/compare/<idA>/<idB>`, `#/report/<id>` comparison and council report (Print saves a PDF)
 - `#/import` upload planting sites or a whole city; "try a sample file" loads 400 made-up sites
