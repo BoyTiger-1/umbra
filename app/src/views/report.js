@@ -57,7 +57,7 @@ export default async function report({ params }) {
 
     <section class="mapfig">
       <h2>The plan on the map</h2>
-      ${svgMap(F, (f, i) => planFill(f, r.g.perBG[i], true), { w: 760, h: 470, stroke: "#ffffff", sw: 0.25, cls: "light" })}
+      ${svgMap(F, (f, i) => planFill(f, r.g.perBG[i], true), { w: 760, h: 470, stroke: "#ffffff", sw: 0, cls: "light", pixel: 5, grid: "#ffffff" })}
       <p class="caption"><span class="key" style="background:#6fd4b6"></span>funded (darker = more cooling) &nbsp; <span class="key" style="background:rgba(200,120,90,.6)"></span>not funded, runs hot &nbsp;
         <span class="key" style="background:rgba(150,160,165,.5)"></span>not funded, runs cool</p>
     </section>

@@ -49,7 +49,7 @@ export default async function plans() {
   for (const p of list) {
     loadCity(p.cityId).then((city) => {
       const el = view.querySelector(`.plancard[data-id="${CSS.escape(p.id)}"] .thumb`);
-      if (el) el.innerHTML = svgMap(city.features, (f) => planFill(f, p.alloc[f.id] ? 1.5 : 0), { w: 300, h: 180, sw: 0.1 });
+      if (el) el.innerHTML = svgMap(city.features, (f) => planFill(f, p.alloc[f.id] ? 1.5 : 0), { w: 300, h: 180, sw: 0, pixel: 3 });
     }).catch(() => {});
   }
   $$("[data-pick]", view).forEach((c) => (c.onchange = () => {

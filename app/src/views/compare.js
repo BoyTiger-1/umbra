@@ -40,7 +40,7 @@ export default async function compare({ params }) {
     const fill = (f, i) => (tA[i] && tB[i] ? "#6fd4b6" : tA[i] ? "#f0a24a" : tB[i] ? "#7fa8d8" : "rgba(48,60,70,.45)");
     const moves = F.map((f, i) => [i, tB[i] - tA[i]]).filter((x) => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 12);
     diff = `<section class="panel wide"><h2>Where the two plans differ</h2>
-      <div class="diffmap">${svgMap(F, fill, { w: 720, h: 420, sw: 0.2 })}
+      <div class="diffmap">${svgMap(F, fill, { w: 720, h: 420, sw: 0, pixel: 5 })}
         <div class="legend static"><div class="sw"><i style="background:#6fd4b6"></i>both plans · ${fmt(both)}</div>
         <div class="sw"><i style="background:#f0a24a"></i>only A · ${fmt(onlyA)}</div><div class="sw"><i style="background:#7fa8d8"></i>only B · ${fmt(onlyB)}</div></div></div>
       <table class="tbl"><thead><tr><th>Block</th><th>A trees</th><th>B trees</th><th>Change</th><th>Heat</th><th>People</th></tr></thead><tbody>
@@ -53,7 +53,7 @@ export default async function compare({ params }) {
     ${same ? "" : `<p class="note">These plans are for different cities, so only the totals are comparable.</p>`}</div>
     <div class="cmpgrid">
       ${[["A", pa, ca, A], ["B", pb, cb, B]].map(([k, p, c, x]) => `<figure class="cmpmap"><figcaption><b>${k}</b> ${esc(p.name)}<span class="sub">${esc(p.cityName)} · ${fmt(p.budget)} trees · equity ${p.lambda.toFixed(1)}</span></figcaption>
-        ${svgMap(c.features, (f, i) => planFill(f, x.r.g.perBG[i]), { w: 460, h: 320, sw: 0.15 })}
+        ${svgMap(c.features, (f, i) => planFill(f, x.r.g.perBG[i]), { w: 460, h: 320, sw: 0, pixel: 4 })}
         <div class="btnrow small"><a class="btn ghost" href="#/city/${esc(p.cityId)}?plan=${esc(p.id)}">Open</a><a class="btn ghost" href="#/report/${esc(p.id)}">Report</a></div></figure>`).join("")}
     </div>
     <section class="panel wide"><h2>Side by side</h2><table class="tbl cmp"><thead><tr><th></th><th>A</th><th>B</th><th>B − A</th></tr></thead><tbody>

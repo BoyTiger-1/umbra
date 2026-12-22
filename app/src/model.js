@@ -155,16 +155,16 @@ export function chooseGreedy(features, budgetTrees, lambda, opts = {}) {
   const node = (i) => { const b = stepBenefit(features[i], steps[i], lambda); return { i, ratio: b / cost[i] }; };
   features.forEach((_, i) => { if (steps[i] < cap[i]) push(node(i)); });
 
-  const order = [];
-  steps.forEach((s, i) => { if (s > 0) order.push(i); });
+  const order = [], log = [];
+  steps.forEach((s, i) => { if (s > 0) { order.push(i); for (let k = 0; k < s; k++) log.push(i); } });
   while (heap.length && spent < budgetTrees) {
     const { i } = pop();
     if (steps[i] >= cap[i] || spent + cost[i] > budgetTrees) continue;
-    steps[i] += 1; spent += cost[i];
+    steps[i] += 1; spent += cost[i]; log.push(i);
     if (steps[i] === 1) order.push(i);
     if (steps[i] < cap[i]) push(node(i));
   }
-  return summarize(features, steps, lambda, { spent, order });
+  return summarize(features, steps, lambda, { spent, order, log });
 }
 
 /* Baseline: pour the budget into the hottest blocks first, ignoring people. */
@@ -297,4 +297,64 @@ export function coolingRange(bg, x, slope) {
 export function coolLabel(bg, x, slope) {
   const [lo, hi] = coolingRange(bg, x, slope);
   return hi - lo < 0.05 ? `−${lo.toFixed(1)}°F` : `−${lo.toFixed(1)} to ${hi.toFixed(1)}°F`;
+}
+
+
+/* ── Planting over several years, with growth and survival ──────────────────
+   The greedy plan is a priority order, so a multi-year programme simply plants
+   it front to back: year 1 gets the first slice of steps, and so on.
+
+   New trees are saplings. We assume a crown grows roughly linearly to full size
+   over MATURE years and never counts for less than 5% of it, and that each year
+   a share of trees dies. Survival: Roman & Scatena (2011), a meta-analysis of
+   street-tree studies, Urban Forestry & Urban Greening 10:269-274, found annual
+   survival of 94.9-96.5%. Maturity of 15-25 years is a planning assumption for
+   a mid-size shade tree. The low and high cases pair the pessimistic and
+   optimistic end of every range, so the band is deliberately wide. With
+   `replace`, every tree that dies is replanted the next year as a sapling. */
+export const SCHED = Object.freeze({ SURV: [0.949, 0.965], MATURE: [25, 15], HORIZON: 25 });
+
+export function schedule(features, g, years, slope, replace = false) {
+  years = Math.max(1, Math.min(10, Math.round(years) || 1));
+  const per = features.map(treesPerStep);
+  const total = g.log.reduce((a, i) => a + per[i], 0);
+  const annual = total / years;
+  const cohorts = features.map(() => new Map());       // block -> year -> steps
+  const rows = Array.from({ length: years }, (_, k) => ({ year: k + 1, trees: 0, blocks: new Set(), started: [] }));
+  let cum = 0;
+  const seen = new Set();
+  for (const i of g.log) {
+    const y = Math.min(years, Math.floor((cum + 1e-9) / annual) + 1);
+    cum += per[i];
+    const m = cohorts[i]; m.set(y, (m.get(y) || 0) + 1);
+    const r = rows[y - 1]; r.trees += per[i]; r.blocks.add(i);
+    if (!seen.has(i)) { seen.add(i); r.started.push(i); }
+  }
+  // simulate each case year by year; optionally replant every tree that dies
+  const curve = Array.from({ length: SCHED.HORIZON + 1 }, (_, t) => ({ t }));
+  for (const [key, k] of [["lo", 0], ["hi", 1]]) {
+    const sv = SCHED.SURV[k], M = SCHED.MATURE[k];
+    const live = features.map(() => []);               // block -> [{age, n}]
+    let replanted = 0;
+    for (let t = 0; t <= SCHED.HORIZON; t++) {
+      let pd = 0, alive = 0;
+      cohorts.forEach((m, i) => {
+        const L = live[i];
+        const add = m.get(t + 1); if (add) L.push({ age: 0, n: add });
+        if (!L.length) return;
+        let x = 0;
+        for (const c of L) { x += c.n * PARAMS.STEP * Math.max(0.05, Math.min(1, c.age / M)); alive += c.n * per[i]; }
+        const [lo, hi] = coolingRange(features[i], x, slope);
+        pd += features[i].pop * (k ? hi : lo);
+        // a year passes
+        let dead = 0;
+        for (const c of L) { dead += c.n * (1 - sv); c.n *= sv; c.age++; }
+        if (replace && dead > 0) { L.push({ age: 0, n: dead }); replanted += dead * per[i]; }
+      });
+      curve[t][key] = pd; curve[t]["alive_" + key] = alive;
+    }
+    curve[0]["replanted_" + key] = replanted;
+  }
+  return { years, annual, total, rows: rows.map((r) => ({ ...r, blocks: r.blocks.size })), curve, fullGrown: g.personDegrees,
+    replanted: [curve[0].replanted_lo, curve[0].replanted_hi], replace };
 }

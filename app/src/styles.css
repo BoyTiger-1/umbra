@@ -487,3 +487,12 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .plangrid { gap: 32px var(--gut); }
 
 .view-report .rtools .btn.ghost { color: #f4ece4; }
+/* the Landsat pixel lattice over the live map (screen-space, like a thermal sensor) */
+#map::after { content: ""; position: absolute; inset: 0; z-index: 450; pointer-events: none;
+  background-image: linear-gradient(90deg, rgba(12,10,9,.9) 1.5px, transparent 1.5px), linear-gradient(0deg, rgba(12,10,9,.9) 1.5px, transparent 1.5px);
+  background-size: 9px 9px; }
+#map { background: var(--ink) !important; }
+.yrs { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 10px 0 6px; }
+.yrs label { margin: 0; font-size: 14px; }
+.schedchart svg { width: 100%; height: auto; display: block; font-family: var(--mono); }
+.schedtxt { font-size: 14px; line-height: 1.45; color: var(--paper-dim); margin: 8px 0 0; }

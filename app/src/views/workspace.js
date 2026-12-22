@@ -3,7 +3,8 @@ import * as S from "../scenario.js";
 import * as store from "../store.js";
 import { loadCity, cityIndex, label } from "../data.js";
 import { setQuery, go, href } from "../router.js";
-import { $, $$, fmt, pct, signF, esc, money, HEAT, SEQ, VULN, SHADE, HOLC, heatT, gradientCSS, planFill, toast, download, copy, loading, errorState } from "../ui.js";
+import { scheduleSVG, scheduleText } from "../schedule.js";
+import { $, $$, fmt, pct, signF, esc, money, anomColor, HEAT, SEQ, VULN, SHADE, HOLC, heatT, gradientCSS, planFill, toast, download, copy, loading, errorState } from "../ui.js";
 
 const toTrees = (v) => { const t = S.BUDGET_MIN * Math.pow(S.BUDGET_MAX / S.BUDGET_MIN, v / 1000); const s = t < 10000 ? 100 : t < 100000 ? 500 : 5000; return Math.max(S.BUDGET_MIN, Math.round(t / s) * s); };
 const fromTrees = (t) => Math.round((1000 * Math.log(t / S.BUDGET_MIN)) / Math.log(S.BUDGET_MAX / S.BUDGET_MIN));
@@ -89,6 +90,11 @@ export default async function workspace({ params, q, onLeave }) {
     <section class="panel"><h2>Against the usual ways to spend it</h2>
       <p class="note">Same trees, scored on vulnerability-weighted relief.</p><div id="bars" class="bars"></div></section>
     <section class="panel"><h2>Where the equity weight sends the trees</h2><div id="shift" class="shift"></div></section>
+    <section class="panel sched-panel" id="schedPanel"><h2>Over the years</h2>
+      <p class="note">Saplings take years to shade a street, and some die. This is the plan planted over several years, with crown growth and street-tree survival from published studies, as a range. <a href="#/method#years">How</a></p>
+      <div class="yrs"><label for="years">Spread over <b id="yearsOut" class="mono">5</b> years</label><input type="range" id="years" min="1" max="10" step="1">
+        <label class="check"><input type="checkbox" id="replant"> Replant trees that die</label></div>
+      <div id="sched" class="schedchart"></div><p class="schedtxt" id="schedTxt"></p></section>
     <section class="panel"><h2>Each extra thousand trees buys less</h2>
       <p class="note">Best possible relief as the budget grows. The curve flattens because the best blocks are funded first.</p><div id="curve" class="curve"></div></section>
     <section class="panel"><h2>The plan, block by block</h2>
@@ -124,10 +130,10 @@ export default async function workspace({ params, q, onLeave }) {
   map.attributionControl.addAttribution(city.custom ? "Your data" : "Census ACS · Landsat (USGS) · ESA WorldCover · Mapping Inequality · © OpenStreetMap");
   const renderer = L.canvas({ padding: 0.3 });
   const layers = F.map((bg, i) => {
-    const lyr = L.geoJSON(bg.geometry, { renderer, style: () => ({ weight: 0.5, color: "#0d1012", fillOpacity: 1 }) });
+    const lyr = L.geoJSON(bg.geometry, { renderer, style: () => ({ weight: 0, color: "#0c0a09", fillOpacity: 1 }) });
     lyr.on("click", () => select(i));
     lyr.on("mouseover", (e) => e.layer.setStyle({ weight: 2, color: "#ece6d8" }));
-    lyr.on("mouseout", (e) => e.layer.setStyle({ weight: i === st.sel ? 2 : 0.5, color: i === st.sel ? "#ece6d8" : "#0d1012" }));
+    lyr.on("mouseout", (e) => e.layer.setStyle({ weight: i === st.sel ? 2 : 0, color: i === st.sel ? "#f2ebe3" : "#0c0a09" }));
     lyr.addTo(map);
     return lyr;
   });
@@ -154,8 +160,8 @@ export default async function workspace({ params, q, onLeave }) {
     const g = {
       plan: `<h3>The plan</h3><div class="ramp" style="background:${gradientCSS(SHADE)}"></div>
         <div class="ends"><span>funded, small cooling</span><span>≥3°F</span></div>
-        <div class="sw"><i style="background:rgba(160,85,60,.8)"></i>skipped, runs hot</div>
-        <div class="sw"><i style="background:rgba(48,60,70,.55)"></i>skipped, runs cool</div>
+        <div class="ramp" style="background:linear-gradient(90deg,${[-8,-4,0,4,8,12].map((h) => anomColor(h, 117)).join(",")})"></div>
+        <div class="ends"><span>not funded: cooler</span><span>hotter</span></div>
         ${st.r?.opts.exclude.size ? `<div class="sw"><i style="background:#14181b;outline:1px solid #2a3236"></i>excluded by your limits</div>` : ""}`,
       heat: `<h3>Summer surface heat vs city mean</h3><div class="ramp" style="background:${gradientCSS(HEAT)}"></div>
         <div class="ends"><span>−10°F</span><span>0</span><span>+10°F</span></div>`,
@@ -183,6 +189,10 @@ export default async function workspace({ params, q, onLeave }) {
   bEl.oninput = () => { s.budget = toTrees(+bEl.value); schedule(); };
   lEl.oninput = () => { s.lambda = +lEl.value / 10; schedule(); };
   gEl.oninput = () => { s.goal = +gEl.value / 100; schedule(); };
+  const yEl = $("#years"), rpEl = $("#replant");
+  yEl.value = s.years ?? 5; rpEl.checked = s.replant !== false;
+  yEl.oninput = () => { s.years = +yEl.value; schedule(); };
+  rpEl.onchange = () => { s.replant = rpEl.checked; schedule(); };
   $("#cityPick").onchange = (e) => go(`/city/${e.target.value}`);
   $$(".layers button").forEach((b) => (b.onclick = () => setLayer(b.dataset.layer)));
   function setLayer(name) {
@@ -223,6 +233,9 @@ export default async function workspace({ params, q, onLeave }) {
       <div class="cell"><div class="k">Trees to redlined C/D blocks</div><div class="v">${e.hasHolc ? pct(e.redNow) : "—"}</div>
         <div class="d">${!e.hasHolc ? "no HOLC map for this city" : s.lambda > 0 ? `<b>${d(e.redNow, e.red0)}</b> vs. everyone counted equally` : "equity weight is off"}</div></div>`;
     curve(r);
+    $("#yearsOut").textContent = s.years ?? 5;
+    $("#sched").innerHTML = scheduleSVG(r.sched);
+    $("#schedTxt").textContent = scheduleText(r.sched).replace(/\s+/g, " ");
     planList(r);
     siteChip();
     if (!st.playing) paint();
@@ -272,7 +285,7 @@ export default async function workspace({ params, q, onLeave }) {
 
   /* ── detail card ── */
   function select(i, zoom) {
-    if (st.sel != null) layers[st.sel].setStyle({ weight: 0.5, color: "#0d1012" });
+    if (st.sel != null) layers[st.sel].setStyle({ weight: 0, color: "#0c0a09" });
     st.sel = i; layers[i].setStyle({ weight: 2, color: "#ece6d8" }); layers[i].bringToFront();
     if (zoom) map.fitBounds(layers[i].getBounds(), { maxZoom: 14, padding: [80, 80] });
     card(i);
@@ -310,7 +323,7 @@ export default async function workspace({ params, q, onLeave }) {
       render();
     }));
   }
-  function closeCard() { const c = $("#card"); c.hidden = true; if (st.sel != null) layers[st.sel].setStyle({ weight: 0.5, color: "#0d1012" }); st.sel = null; }
+  function closeCard() { const c = $("#card"); c.hidden = true; if (st.sel != null) layers[st.sel].setStyle({ weight: 0, color: "#0c0a09" }); st.sel = null; }
 
   /* ── search ── */
   const find = $("#find");

@@ -15,7 +15,7 @@ export function withParams(p, fn) {
 }
 
 export function defaults(city) {
-  return { budget: 20000, lambda: 2, goal: city.meta?.goal ?? city.goal ?? 0.4, siteSet: null, manual: { exclude: [], must: {} } };
+  return { budget: 20000, lambda: 2, goal: city.meta?.goal ?? city.goal ?? 0.4, years: 5, replant: true, siteSet: null, manual: { exclude: [], must: {} } };
 }
 
 /* URL query <-> scenario. Manual edits are encoded as feature indices in base36
@@ -26,6 +26,8 @@ export function fromQuery(q, city) {
   if (q.has("l")) s.lambda = clamp(+q.get("l"), 0, 4);
   if (q.has("g")) s.goal = clamp(+q.get("g"), 0.05, 0.9);
   if (q.has("sites")) s.siteSetId = q.get("sites");
+  if (q.has("y")) s.years = clamp(Math.round(+q.get("y")), 1, 10) || 5;
+  if (q.get("rp") === "0") s.replant = false;
   const F = city.features;
   const idx = (t) => { const i = parseInt(t, 36); return Number.isInteger(i) && F[i] ? F[i].id : null; };
   if (q.get("ex")) s.manual.exclude = q.get("ex").split(".").map(idx).filter(Boolean);
@@ -36,6 +38,8 @@ export function toQuery(s, city, extra = {}) {
   const q = { b: s.budget, l: +s.lambda.toFixed(1) };
   if (Math.abs(s.goal - (city.meta?.goal ?? 0.4)) > 1e-6) q.g = +s.goal.toFixed(3);
   if (s.siteSetId) q.sites = s.siteSetId;
+  if (s.years !== 5) q.y = s.years;
+  if (s.replant === false) q.rp = 0;
   const ex = s.manual.exclude.map((id) => city.byId.get(id)).filter((i) => i != null).map((i) => i.toString(36));
   if (ex.length) q.ex = ex.join(".");
   const mu = Object.entries(s.manual.must).map(([id, n]) => [city.byId.get(id), n]).filter(([i]) => i != null).map(([i, n]) => `${i.toString(36)}:${n}`);
@@ -64,6 +68,8 @@ export function run(city, s, params) {
     const top = (f, i) => v[i] >= cut, red = (f) => f.holc === "C" || f.holc === "D";
     r.equity = { topNow: share(r.g, top), top0: share(r.g0, top), redNow: share(r.g, red), red0: share(r.g0, red),
       hasHolc: city.features.some((f) => f.holc) };
+    r.slope = city.slope ??= M.empiricalSlope(city.features);
+    r.sched = M.schedule(city.features, r.g, s.years ?? 5, r.slope, s.replant !== false);
     r.ranked = r.g.treesBG.map((t, i) => [i, t, r.g.perBG[i] * city.features[i].pop * M.weightOf(city.features[i], s.lambda)])
       .filter((x) => x[1] > 0).sort((a, b) => b[2] - a[2]);
     return r;
@@ -76,7 +82,7 @@ export function planRecord(city, s, r, name, existing) {
   const now = Date.now();
   return {
     id: existing?.id || store.uid("plan"), name: name || existing?.name || `${city.meta?.city || city.city} · ${s.budget.toLocaleString()} trees`,
-    cityId: city.id, cityName: city.meta?.city || city.city, budget: s.budget, lambda: s.lambda, goal: s.goal,
+    cityId: city.id, cityName: city.meta?.city || city.city, budget: s.budget, lambda: s.lambda, goal: s.goal, years: s.years ?? 5, replant: s.replant !== false,
     siteSetId: s.siteSetId || null, siteSetName: s.siteSet?.name || null, manual: s.manual,
     params: { ...M.PARAMS, GOAL: s.goal }, created: existing?.created || now, updated: now,
     summary: { personDegrees: r.g.personDegrees, vulnPersonDegrees: r.g.vulnPersonDegrees, trees: r.g.trees,
@@ -87,17 +93,20 @@ export function planRecord(city, s, r, name, existing) {
 }
 
 export function scenarioFromPlan(p) {
-  return { budget: p.budget, lambda: p.lambda, goal: p.goal, siteSetId: p.siteSetId, siteSet: null,
+  return { budget: p.budget, lambda: p.lambda, goal: p.goal, years: p.years ?? 5, replant: p.replant !== false, siteSetId: p.siteSetId, siteSet: null,
     manual: { exclude: [...(p.manual?.exclude || [])], must: { ...(p.manual?.must || {}) } } };
 }
 
 export function csv(city, s, r) {
   return withParams({ GOAL: s.goal }, () => {
-    const rows = [["rank", "geoid", "neighborhood", "trees", "est_cost_usd", "canopy_now_pct", "canopy_after_pct", "est_cooling_F", "people", "heat_anomaly_F", "vulnerability", "holc"]];
+    const rows = [["rank", "geoid", "neighborhood", "trees", "est_cost_usd", "canopy_now_pct", "canopy_after_pct", "est_cooling_F_low", "est_cooling_F_high", "first_planting_year", "people", "heat_anomaly_F", "vulnerability", "holc"]];
+    const firstYear = new Map();
+    r.sched?.rows.forEach((row) => row.started.forEach((i) => firstYear.set(i, row.year)));
     r.ranked.forEach(([i, trees], k) => {
       const bg = city.features[i], steps = r.g.steps[i];
       rows.push([k + 1, bg.id, `"${label(bg).replace(/"/g, "'")}"`, trees, Math.round(trees * r.costPerTree), (100 * bg.canopy).toFixed(1),
-        (100 * Math.min(bg.canopy + steps * M.PARAMS.STEP, Math.max(bg.canopy, s.goal))).toFixed(1), r.g.perBG[i].toFixed(2), bg.pop, bg.heat,
+        (100 * Math.min(bg.canopy + steps * M.PARAMS.STEP, Math.max(bg.canopy, s.goal))).toFixed(1),
+        ...M.coolingRange(bg, steps * M.PARAMS.STEP, r.slope).map((v) => v.toFixed(2)), firstYear.get(i) ?? "", bg.pop, bg.heat,
         M.vulnerability(bg).toFixed(3), bg.holc || ""]);
     });
     return rows.map((x) => x.join(",")).join("\n");

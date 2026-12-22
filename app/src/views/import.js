@@ -73,7 +73,7 @@ async function sitesPane(idx, cityId) {
     box.innerHTML = `<h2>3 · Check what matched</h2>
       <p><b>${esc(name)}</b> · ${res.kind === "sites" || res.kind === "geojson" ? `${fmt(res.sites)} sites, ${fmt(res.matched)} inside the city` : `${fmt(res.matched)} rows used`}</p>
       <dl class="facts"><div><dt>Blocks with a cap</dt><dd class="mono">${fmt(capped)}</dd></div><div><dt>Committed</dt><dd class="mono">${fmt(must)}</dd></div><div><dt>Excluded</dt><dd class="mono">${fmt(ex)}</dd></div></dl>
-      ${svgMap(F, fill, { w: 520, h: 320, sw: 0.15 })}
+      ${svgMap(F, fill, { w: 520, h: 320, sw: 0, pixel: 4 })}
       <p class="caption"><span class="key" style="background:#6fd4b6"></span>capped by your sites &nbsp;<span class="key" style="background:#f0a24a"></span>committed &nbsp;<span class="key" style="background:#0d1012;outline:1px solid #2a3236"></span>excluded</p>
       ${res.unmatched.length ? `<details class="warnbox" open><summary>${fmt(res.unmatched.length)} row${res.unmatched.length > 1 ? "s" : ""} not used</summary><ul>${res.unmatched.slice(0, 8).map((u) => `<li>Row ${u.row}: ${esc(u.reason)}</li>`).join("")}${res.unmatched.length > 8 ? `<li>…and ${res.unmatched.length - 8} more</li>` : ""}</ul></details>` : ""}
       ${res.kind !== "rules" ? `<label class="check"><input type="checkbox" id="only" ${res.sitesOnly ? "checked" : ""}> Only plant in blocks that have at least one site</label>` : ""}
@@ -181,7 +181,7 @@ function cityPane() {
       const pop = res.features.reduce((s, f) => s + f.pop, 0);
       prev.innerHTML = `${res.warnings.map((w) => `<p class="warnline">${esc(w)}</p>`).join("")}
         <p><b>${fmt(res.features.length)}</b> zones · <b>${fmt(pop)}</b> people · mean canopy ${pct(res.features.reduce((s, f) => s + f.canopy * f.pop, 0) / pop)}</p>
-        ${svgMap(res.features, (f) => HEAT(heatT(f.heat)), { w: 520, h: 320, sw: 0.2 })}
+        ${svgMap(res.features, (f) => HEAT(heatT(f.heat)), { w: 520, h: 320, sw: 0, pixel: 4 })}
         <div class="btnrow"><button class="btn primary" id="saveCity" type="button">Save city and start planning</button></div>`;
       $("#saveCity").onclick = async () => {
         const id = store.uid("custom");

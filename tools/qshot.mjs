@@ -8,6 +8,7 @@ await p.addInitScript(() => { window.__noTour = true; });
 await p.goto("http://localhost:5107/" + (route || ""), { waitUntil: "networkidle" });
 await p.waitForTimeout(800);
 if (act === "plant") { for (let i = 0; i < 6; i++) await p.click("#iPlant"); await p.waitForTimeout(900); }
+if (act?.startsWith("sel:")) { await p.evaluate((q) => document.querySelector(q).scrollIntoView({ block: "start" }), act.slice(4)); await p.waitForTimeout(700); }
 if (act?.startsWith("scroll")) { await p.mouse.wheel(0, +act.slice(6)); await p.waitForTimeout(1200); }
 await p.screenshot({ path: out });
 console.log(errs.join("\n") || "no errors");

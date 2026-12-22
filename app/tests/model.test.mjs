@@ -11,7 +11,7 @@ const BUDGETS = [1000, 5000, 20000, 100000, 500000];
 const withGoal = (g, fn) => { M.resetParams(); M.setParams({ GOAL: g }); try { return fn(); } finally { M.resetParams(); } };
 
 test("every shipped city has well-formed block groups", () => {
-  assert.equal(INDEX.length, 5);
+  assert.equal(INDEX.length, 6);
   for (const c of INDEX) {
     const F = CITY[c.id];
     assert.equal(F.length, c.n, c.id);
@@ -119,4 +119,18 @@ test("hero data is real and internally consistent", async () => {
   assert.ok(vals.length > 2000);
   assert.ok(Math.min(...vals) > 80 && Math.max(...vals) < 170);
   assert.ok(h.scene.block_mean_F > h.scene.city_mean_F + 5);
+});
+
+test("multi-year schedule: spends the plan in order, grows, and brackets the full-grown value", () => {
+  const F = CITY.austin, slope = M.empiricalSlope(F);
+  const g = withGoal(0.4, () => M.chooseGreedy(F, 20000, 2));
+  const sch = withGoal(0.4, () => M.schedule(F, g, 5, slope, false));
+  assert.equal(sch.rows.length, 5);
+  assert.equal(sch.rows.reduce((a, r) => a + r.trees, 0), g.trees);
+  for (const p of sch.curve) assert.ok(p.lo <= p.hi + 1e-6);
+  assert.ok(sch.curve[10].hi > sch.curve[1].hi, "relief grows as crowns grow");
+  assert.ok(sch.curve[0].hi < 0.1 * sch.fullGrown, "saplings start small");
+  const rep = withGoal(0.4, () => M.schedule(F, g, 5, slope, true));
+  assert.ok(rep.curve[25].lo >= sch.curve[25].lo, "replanting never loses relief");
+  assert.ok(Math.abs(rep.curve[25].alive_lo - g.trees) < 1, "replanting keeps the stock constant");
 });

@@ -23,7 +23,20 @@ export function ramp(stops) {
     return `rgb(${Math.round(lerp(a[0], b[0], f))},${Math.round(lerp(a[1], b[1], f))},${Math.round(lerp(a[2], b[2], f))})`;
   };
 }
-export const HEAT = ramp([[44, 92, 140], [79, 134, 184], [58, 64, 68], [240, 162, 74], [232, 85, 58], [176, 36, 40]]);
+/* Thermal: the same ramp as the landing page's Landsat pixels, so every map in
+   the product reads as one material. Input is a surface temperature in °F. */
+const TSTOPS = [[106, [20, 15, 13]], [118, [48, 23, 17]], [124, [104, 34, 21]], [129, [184, 66, 34]], [134, [236, 124, 50]], [139, [255, 204, 138]]];
+export function thermal(t) {
+  if (t <= TSTOPS[0][0]) return TSTOPS[0][1];
+  for (let i = 1; i < TSTOPS.length; i++) {
+    const [b, cb] = TSTOPS[i], [a, ca] = TSTOPS[i - 1];
+    if (t <= b) { const u = (t - a) / (b - a); return ca.map((v, k) => Math.round(v + (cb[k] - v) * u)); }
+  }
+  return TSTOPS[TSTOPS.length - 1][1];
+}
+/* heat anomaly (°F vs city) → colour, anchored like the landing scene */
+export const anomColor = (h, base = 123) => `rgb(${thermal(base + h * 1.25).join(",")})`;
+export const HEAT = (t) => anomColor(t * 20 - 10);
 export const SEQ = ramp([[30, 36, 40], [96, 74, 52], [190, 116, 58], [240, 162, 74], [248, 222, 160]]);
 export const VULN = ramp([[30, 36, 40], [72, 62, 92], [150, 78, 110], [222, 110, 98], [248, 196, 140]]);
 export const SHADE = ramp([[47, 138, 115], [111, 212, 182], [196, 245, 226]]);
@@ -32,9 +45,8 @@ export const heatT = (h) => (h + 10) / 20;
 export const gradientCSS = (fn) => `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(fn).join(",")})`;
 export function planFill(bg, cool, light = false) {
   if (cool > 0) return SHADE(Math.min(1, cool / 3));
-  const h = heatT(bg.heat);
-  if (light) return h > 0.5 ? `rgba(200,120,90,${0.25 + (h - 0.5) * 0.8})` : "rgba(150,160,165,.35)";
-  return h > 0.5 ? `rgba(120,70,52,${0.35 + (h - 0.5)})` : "rgba(48,60,70,.55)";
+  if (light) { const h = heatT(bg.heat); return h > 0.5 ? `rgba(200,120,90,${0.25 + (h - 0.5) * 0.8})` : "rgba(170,170,170,.35)"; }
+  return anomColor(bg.heat, 117);
 }
 
 /* ── static SVG maps (home cards, plans, compare, report) ──
@@ -53,14 +65,22 @@ function project(features, w, h, pad) {
     return polys.map((poly) => poly.map((ring) => "M" + ring.map(([x, y]) => `${(ox + (x - x0) * k * s).toFixed(1)},${(oy + (y1 - y) * s).toFixed(1)}`).join("L") + "Z").join("")).join("");
   });
 }
-export function svgMap(features, fill, { w = 400, h = 300, pad = 6, stroke = "rgba(13,16,18,.6)", sw = 0.3, cls = "" } = {}) {
+export function svgMap(features, fill, { w = 400, h = 300, pad = 6, stroke = "rgba(13,16,18,.6)", sw = 0.3, cls = "", pixel = 0, grid = "#0c0a09" } = {}) {
   let byKey = pathCache.get(features);
   if (!byKey) { byKey = new Map(); pathCache.set(features, byKey); }
   const key = `${w}x${h}x${pad}`;
   if (!byKey.has(key)) byKey.set(key, project(features, w, h, pad));
   const paths = byKey.get(key);
   return `<svg class="svgmap ${cls}" viewBox="0 0 ${w} ${h}" role="img" aria-hidden="true">${paths.map((d, i) =>
-    `<path d="${d}" fill="${fill(features[i], i)}" stroke="${stroke}" stroke-width="${sw}"/>`).join("")}</svg>`;
+    `<path d="${d}" fill="${fill(features[i], i)}" stroke="${stroke}" stroke-width="${sw}"/>`).join("")}${pixel ? pixelGrid(w, h, pixel, grid) : ""}</svg>`;
+}
+
+/* The landing page's 30 m pixel look, laid over any static map: a lattice in the
+   ground colour turns smooth polygons into a mosaic of cells. */
+let gridN = 0;
+function pixelGrid(w, h, cell, color) {
+  const id = `pxg${gridN++}`, lw = Math.max(0.5, cell * 0.16);
+  return `<defs><pattern id="${id}" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><path d="M${cell} 0H0V${cell}" fill="none" stroke="${color}" stroke-width="${lw}"/></pattern></defs><rect width="${w}" height="${h}" fill="url(#${id})" pointer-events="none"/>`;
 }
 
 /* ── toast ── */

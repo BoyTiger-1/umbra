@@ -48,13 +48,15 @@ CITIES = {
                          goal=0.50, goal_note="Umbra default (50%; Atlanta averages about half canopy already)"),
     "philadelphia": dict(name="Philadelphia", state="PA", place="4260000", holc="Philadelphia", climate="mixed-humid",
                          goal=0.30, goal_note="Philadelphia Greenworks / Philly Tree Plan: 30% canopy in every neighborhood"),
+    "seattle":      dict(name="Seattle", state="WA", place="5363000", holc="Seattle", climate="marine",
+                         goal=0.30, goal_note="Seattle Urban Forest Management Plan: 30% canopy by 2037"),
 }
 
 TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_ACS2023/MapServer"
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
 TOKEN = "https://planetarycomputer.microsoft.com/api/sas/v1/token/"
 HOLC_URL = "https://dsl.richmond.edu/panorama/redlining/static/mappinginequality.json"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+OVERPASS = os.environ.get("OVERPASS", "https://overpass-api.de/api/interpreter")
 
 
 def log(*a):
