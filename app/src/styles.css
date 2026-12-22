@@ -559,3 +559,24 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .bp-quick button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--paper); font: 17px var(--ui); cursor: pointer; text-align: left; }
 .bp-quick button b { font-weight: 400; color: #f28c3a; }
 .bp-quick button:hover span { text-decoration: underline; text-decoration-color: var(--shade); text-underline-offset: 4px; }
+.doc .sched { width: 100%; height: auto; margin: 8px 0; font-family: var(--mono); }
+.doc .sched-tbl td, .doc .sched-tbl th { font-size: 13px; }
+.tbl .num { text-align: right; }
+/* settings: form left, live model preview right */
+.view-page.settingspage > * { max-width: none; }
+.st-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; }
+.st-form h1 { font: 400 clamp(2.5rem, 1.6rem + 2vw, 4rem)/1 var(--display); letter-spacing: -.04em; margin: 0 0 14px; }
+.st-form .lede { font-size: 17px; line-height: 1.45; margin: 0 0 22px; }
+.st-form label { display: grid; gap: 6px; margin: 0 0 18px; font-size: 16px; color: var(--paper); }
+.st-form small { font-size: 14px; color: var(--paper-dim); line-height: 1.4; }
+.st-data { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 20px; }
+.st-data h2 { font: 400 24px var(--display); letter-spacing: -.02em; margin: 0 0 8px; }
+.st-data p { font-size: 16px; }
+.st-preview { position: sticky; top: calc(var(--nav) + 24px); align-self: start; margin: 0; }
+.st-preview svg { width: 100%; height: auto; }
+.st-preview text { font: 13px var(--mono); fill: var(--paper-dim); }
+.st-preview text.cl { fill: var(--paper); font: 14px var(--ui); }
+.st-preview .gl { stroke: var(--line); }
+.st-preview figcaption { font-size: 16px; line-height: 1.5; color: var(--paper-dim); margin-top: 8px; }
+.st-preview figcaption b { color: var(--shade); font-weight: 400; }
+@media (max-width: 900px) { .st-grid { grid-template-columns: 1fr; } .st-preview { position: static; } }

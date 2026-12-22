@@ -2,6 +2,7 @@ import * as store from "../store.js";
 import * as S from "../scenario.js";
 import * as M from "../model.js";
 import { loadCity, label } from "../data.js";
+import { scheduleSVG, scheduleText, scheduleTable } from "../schedule.js";
 import { $, fmt, pct, esc, money, signF, svgMap, planFill, download, toast, loading, errorState, optPct } from "../ui.js";
 
 /* A printable, council-ready document for one saved plan. "Print / Save as PDF"
@@ -72,6 +73,14 @@ export default async function report({ params }) {
       </tbody></table>
       <p>With the equity weight at ${s.lambda.toFixed(1)}, ${pct(r.equity.topNow)} of trees go to the most vulnerable quarter of block groups
       (${d(r.equity.topNow, r.equity.top0)} compared with counting every resident equally)${r.equity.hasHolc ? `, and ${pct(r.equity.redNow)} go to neighborhoods the 1930s HOLC maps graded C or D (${d(r.equity.redNow, r.equity.red0)})` : ""}.</p>
+    </section>
+
+    <section>
+      <h2>Planting schedule</h2>
+      <p>${esc(scheduleText(r.sched).replace(/\s+/g, " "))}</p>
+      ${scheduleSVG(r.sched, { w: 720, h: 220, light: true })}
+      <p class="note">Band: low and high cases for crown growth (15 to 25 years to full size), street-tree survival (94.9% to 96.5% a year; Roman and Scatena 2011) and the cooling range. Dashed line: the plan's relief if every tree were full-grown at once.</p>
+      ${scheduleTable(r.sched, F, label)}
     </section>
 
     <section class="pagebreak">
