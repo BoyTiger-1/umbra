@@ -16,7 +16,7 @@ export default async function report({ params }) {
   try { city = await loadCity(p.cityId); } catch (e) { view.className = "view-page"; view.innerHTML = errorState("Couldn't load city data", e.message); return; }
   const s = S.scenarioFromPlan(p); await S.resolveSites(s);
   const r = S.run(city, s, p.params);
-  const F = city.features, P = { ...M.DEFAULTS, ...p.params };
+  const F = city.features, P = { ...M.DEFAULTS, ...p.params }, slope = M.empiricalSlope(F);
   const v = city.validation, cityName = p.cityName;
   const top = r.ranked.slice(0, 30);
   const hot = F.filter((f) => f.heat > 3), hotFunded = r.ranked.filter(([i]) => F[i].heat > 3).length;
@@ -79,7 +79,7 @@ export default async function report({ params }) {
       <p class="note">Top ${top.length} of ${fmt(r.ranked.length)} funded block groups, in order of weighted relief. The full list is in the CSV.</p>
       <table class="tbl dense"><thead><tr><th>#</th><th>Neighborhood</th><th>GEOID</th><th>Trees</th><th>Cost</th><th>Canopy</th><th>Cooling</th><th>People</th><th>Heat</th><th>HOLC</th></tr></thead><tbody>
       ${top.map(([i, trees], k) => { const bg = F[i]; return `<tr><td class="mono">${k + 1}</td><td>${esc(label(bg))}</td><td class="mono">${esc(bg.id)}</td><td class="mono">${fmt(trees)}</td>
-        <td class="mono">${money(trees * r.costPerTree)}</td><td class="mono">${pct(bg.canopy)} → ${pct(bg.canopy + r.g.steps[i] * P.STEP)}</td><td class="mono">−${r.g.perBG[i].toFixed(1)}°F</td>
+        <td class="mono">${money(trees * r.costPerTree)}</td><td class="mono">${pct(bg.canopy)} → ${pct(bg.canopy + r.g.steps[i] * P.STEP)}</td><td class="mono">${M.coolLabel(bg, r.g.steps[i] * P.STEP, slope)}</td>
         <td class="mono">${fmt(bg.pop)}</td><td class="mono">${signF(bg.heat)}</td><td>${bg.holc || ""}</td></tr>`; }).join("")}
       </tbody></table>
       ${Object.keys(s.manual.must).length || s.manual.exclude.length ? `<p class="note">Planner edits applied: ${s.manual.exclude.length} block group(s) excluded, ${Object.keys(s.manual.must).length} with committed plantings.</p>` : ""}
@@ -88,7 +88,7 @@ export default async function report({ params }) {
     <section>
       <h2>Method and assumptions</h2>
       <p>Each block group's achievable cooling follows a saturating curve, C<sub>max</sub>·(1 − e<sup>−x/${P.TAU}</sup>), where <i>x</i> is canopy added
-      (capped at the ${pct(s.goal)} goal) and C<sub>max</sub> = ${P.COOL_FLOOR} + ${P.COOL_PER_HEAT} × (heat above the city mean), at most ${P.COOL_CEIL}°F. Relief counts people × °F,
+      (capped at the ${pct(s.goal)} goal) and C<sub>max</sub> = ${P.COOL_FLOOR} + ${P.COOL_PER_HEAT} × (heat above the city mean), at most ${P.COOL_CEIL}°F. Cooling for a single block is shown as a range: one end is that curve, the other is the city's own cross-sectional slope (${slope ? (-slope / 10).toFixed(1) : "n/a"}°F cooler ground per 10 points of canopy across its block groups). Relief counts people × °F,
       multiplied by 1 + ${s.lambda.toFixed(1)} × vulnerability (poverty, age dependency, race, HOLC grade; poverty is down-weighted in likely student housing).
       Trees per 0.5-point canopy step come from each block's land area at ${P.CROWN_SQFT} sq ft of mature crown per tree. A priority queue buys the step with the most relief per tree until the budget runs out.
       Because each block's returns diminish, sorting all possible steps by relief per tree and filling the budget fractionally gives an exact upper bound, reported above.</p>

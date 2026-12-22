@@ -251,7 +251,7 @@ export default async function workspace({ params, q, onLeave }) {
     $("#plan").innerHTML = top.map(([i, trees]) => { const bg = F[i]; return `<li><button type="button" data-i="${i}">
       <span class="nm">${esc(label(bg))}</span><span class="tr">${fmt(trees)} trees</span>
       <span class="sub">${signF(bg.heat)} · ${pct(bg.canopy)} canopy · ${fmt(bg.pop)} people${bg.holc ? ` · HOLC ${bg.holc}` : ""}${s.manual.must[bg.id] ? " · committed" : ""}</span>
-      <span class="tr cool">−${r.g.perBG[i].toFixed(1)}°F</span></button></li>`; }).join("") ||
+      <span class="tr cool">${M.coolLabel(bg, r.g.steps[i] * M.PARAMS.STEP, city.slope ??= M.empiricalSlope(F))}</span></button></li>`; }).join("") ||
       `<li class="empty">No blocks funded yet. Raise the budget or the canopy goal.</li>`;
     if (r.ranked.length > 10) $("#plan").insertAdjacentHTML("beforeend", `<li class="more">+ ${fmt(r.ranked.length - 10)} more blocks in the CSV and the council report</li>`);
     $$("#plan button[data-i]").forEach((b) => (b.onclick = () => { const i = +b.dataset.i; select(i, true); }));
@@ -293,7 +293,7 @@ export default async function workspace({ params, q, onLeave }) {
       <div class="vbar">${parts.map(([, x], k) => `<span style="width:${(100 * x).toFixed(1)}%;background:${cols[k]}"></span>`).join("")}</div>
       <div class="vkey">${parts.map(([n, x], k) => (x > 0 ? `<span><i style="background:${cols[k]}"></i>${n}</span>` : "")).join("")}</div>
       ${M.studentLikely(bg) ? `<p class="flag">Looks like student housing: the census counts off-campus students on little income as "in poverty", so poverty counts at a quarter here.</p>` : ""}
-      <div class="alloc">${trees > 0 ? `Plan: <b>${fmt(trees)}</b> trees (≈ ${money(trees * r.costPerTree)}), canopy ${pct(bg.canopy)} → ${pct(bg.canopy + r.g.steps[i] * M.PARAMS.STEP, 1)}, est. <b>−${cool.toFixed(1)}°F</b> for ${fmt(bg.pop)} people.`
+      <div class="alloc">${trees > 0 ? `Plan: <b>${fmt(trees)}</b> trees (≈ ${money(trees * r.costPerTree)}), canopy ${pct(bg.canopy)} → ${pct(bg.canopy + r.g.steps[i] * M.PARAMS.STEP, 1)}, est. <b>${(() => { const [lo, hi] = M.coolingRange(bg, r.g.steps[i] * M.PARAMS.STEP, city.slope ??= M.empiricalSlope(F)); return hi - lo < 0.05 ? `−${cool.toFixed(1)}` : `−${lo.toFixed(1)} to −${hi.toFixed(1)}`; })()}°F</b> cooler ground for ${fmt(bg.pop)} people <span class="sub">Range: Umbra's curve and this city's own canopy-heat slope.</span>`
         : excluded || r.opts.exclude.has(i) ? "Excluded by your limits." : gap <= 0 ? `Already at the ${pct(s.goal)} goal, so nothing to plant.` : "Not funded at this budget: each tree here buys less relief than in the funded blocks."}</div>
       <div class="cardact">
         ${excluded ? `<button type="button" class="btn ghost" data-a="unex">Allow planting here</button>` : `<button type="button" class="btn ghost" data-a="ex">Exclude this block</button>`}

@@ -96,3 +96,27 @@ test("redlining shows up in the data: D blocks run hotter than A blocks in every
     if (F.filter((b) => b.holc === "A").length >= 3 && F.filter((b) => b.holc === "D").length >= 3) assert.ok(m("D") > m("A"), c.id);
   }
 });
+
+test("cooling is reported as a range bracketing curve and the city's own slope", async () => {
+  const M = await import("../src/model.js");
+  const fs = await import("node:fs");
+  const F = JSON.parse(fs.readFileSync(new URL("../data/cities/austin.json", import.meta.url))).features;
+  const slope = M.empiricalSlope(F);
+  assert.ok(slope < -5 && slope > -40, `slope ${slope}`);
+  const bg = F.find((f) => f.id === "484530023152");
+  const [lo, hi] = M.coolingRange(bg, 0.1, slope);
+  assert.ok(lo < hi && lo > 0);
+  assert.ok(Math.abs(lo - -slope * 0.1) < 1e-9 || Math.abs(hi - -slope * 0.1) < 1e-9);
+  assert.ok(Math.abs(hi - M.coolingAt(bg, 0.1)) < 1e-9 || Math.abs(lo - M.coolingAt(bg, 0.1)) < 1e-9);
+  assert.match(M.coolLabel(bg, 0.1, slope), /^−\d\.\d to \d\.\d°F$/);
+});
+
+test("hero data is real and internally consistent", async () => {
+  const fs = await import("node:fs");
+  const h = JSON.parse(fs.readFileSync(new URL("../data/hero.json", import.meta.url)));
+  assert.equal(h.scene.id, "LC09_L2SP_027039_20230718_02_T1");
+  const vals = h.landsat.px.map((p) => p[2]).filter((v) => v != null);
+  assert.ok(vals.length > 2000);
+  assert.ok(Math.min(...vals) > 80 && Math.max(...vals) < 170);
+  assert.ok(h.scene.block_mean_F > h.scene.city_mean_F + 5);
+});

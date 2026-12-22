@@ -93,7 +93,7 @@ label.check input { width: auto; margin: 0; }
 .view-page { max-width: 1180px; margin: 0 auto; padding: 34px 28px 80px; animation: rise .45s ease both; }
 .pagehead { margin-bottom: 18px; }
 .pagehead h1 { font: 500 40px/1.1 var(--display); letter-spacing: -.02em; margin: 0 0 8px; }
-.pagehead .vs { font-style: italic; font-weight: 300; color: var(--paper-faint); }
+.pagehead .vs { font-weight: 300; color: var(--paper-faint); }
 .panel { border-top: 1px solid var(--line); padding: 18px 0 8px; margin-top: 14px; }
 .panel h2 { font: 500 18px/1.25 var(--display); margin: 0 0 6px; }
 .panel.wide { margin-top: 26px; }
@@ -268,10 +268,10 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .headline { margin: 20px 0 6px; padding: 18px 0 4px; border-top: 1px solid var(--line); }
 .big { display: flex; flex-direction: column; }
 .big .num { font-size: 46px; font-weight: 500; line-height: 1; color: var(--shade); letter-spacing: -.03em; }
-.big .unit { font: italic 300 16px var(--display); color: var(--paper-dim); margin-top: 6px; }
+.big .unit { font: 400 15px var(--display); color: var(--paper-dim); margin-top: 6px; }
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 0; }
-.facts div { border-left: 1px solid var(--line); padding-left: 10px; }
-.facts dt { font-size: 10.5px; color: var(--paper-faint); text-transform: uppercase; letter-spacing: .05em; line-height: 1.25; }
+.facts div { padding-right: 10px; }
+.facts dt { font-size: 12.5px; color: var(--paper-dim); line-height: 1.25; }
 .facts dd { margin: 4px 0 0; font-size: 18px; }
 .rail .panel h2 { font-size: 17px; }
 .bars .row { display: grid; grid-template-columns: 138px 1fr 70px; gap: 10px; align-items: center; margin: 7px 0; font-size: 13px; }
@@ -475,3 +475,13 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
   .s-city, .s-plan { align-content: end; padding-bottom: 48px; }
   .s-city .copy, .s-plan .copy { background: linear-gradient(0deg, rgba(12,10,9,.92) 75%, rgba(12,10,9,0)); padding: 40px 0 0; }
 }
+.badge { border: 0; padding: 0; font-size: 11.5px; }
+.big .num { font-weight: 400; font-size: 52px; letter-spacing: -.04em; }
+.headline { border-top: 0; }
+.pc-body dt, .shift .k, .card dt, .req { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--paper-dim); }
+.doc { font-family: var(--ui); }
+.doc h1, .doc h2 { font-family: var(--display); font-weight: 500; letter-spacing: -.03em; }
+.rtools a { color: #f2ebe3; }
+.plancard { background: none; border: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+.plancard .thumb { border: 0; background: var(--ink-2); }
+.plangrid { gap: 32px var(--gut); }

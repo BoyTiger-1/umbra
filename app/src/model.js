@@ -293,3 +293,8 @@ export function coolingRange(bg, x, slope) {
   const b = -slope * Math.min(x, gapOf(bg));
   return [Math.min(a, b), Math.max(a, b)];
 }
+
+export function coolLabel(bg, x, slope) {
+  const [lo, hi] = coolingRange(bg, x, slope);
+  return hi - lo < 0.05 ? `−${lo.toFixed(1)}°F` : `−${lo.toFixed(1)} to ${hi.toFixed(1)}°F`;
+}

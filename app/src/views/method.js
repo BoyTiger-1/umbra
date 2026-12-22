@@ -1,5 +1,5 @@
 import { cityIndex, loadCity } from "../data.js";
-import { DEFAULTS } from "../model.js";
+import { DEFAULTS, empiricalSlope } from "../model.js";
 import { $, fmt, pct, esc } from "../ui.js";
 
 export default async function method() {
@@ -7,6 +7,9 @@ export default async function method() {
   view.className = "view-page prose";
   const idx = await cityIndex().catch(() => []);
   const v = await loadCity("austin").then((c) => c.validation).catch(() => null);
+  const sl = await Promise.all(idx.filter((c) => !c.custom).map((c) => loadCity(c.id).then((d) => [c.city, empiricalSlope(d.features)]).catch(() => null)));
+  const slopes = sl.filter((x) => x && x[1] != null).map(([n, b]) => `${esc(n)} ${(-b / 10).toFixed(1)}°F`).join(", ") ;
+  const slopesTxt = slopes ? `Per 10 points of canopy, ground is cooler by: ${slopes}.` : "";
   view.innerHTML = `
   <div class="pagehead"><h1>How Umbra decides</h1>
     <p class="lede">Umbra answers one planning question: with only so many trees, which blocks should get them so that people who are hot and vulnerable get the most cooling?</p></div>
@@ -39,6 +42,16 @@ export default async function method() {
     <p>Relief is people × °F, multiplied by <span class="mono">1 + λ·v</span>. The vulnerability <i>v</i> is 0.45·poverty + 0.30·age dependency + 0.25·people of color, plus 0.15 for HOLC D and 0.07 for HOLC C.
       Blocks that look like student housing (at least half "in poverty" but under 5% children and under 5% seniors) count poverty at a quarter, because the ACS counts off-campus students on little income as poor.</p>
     <p>One step adds 0.5 points of canopy, and its cost in trees comes from land area at ${DEFAULTS.CROWN_SQFT} sq ft of mature crown per tree. All of these are named constants you can change on the <a href="#/settings">settings</a> page.</p></section>
+
+  <section id="range"><h2>3b · Why cooling is shown as a range</h2>
+    <p>The curve above is a planning model, not a measurement of what a new tree will do. So wherever Umbra shows a temperature drop for one block
+      (the landing page, the block card, the ranked list, the report) it shows two numbers. One is the curve. The other comes from the city's own data:
+      a least-squares fit of each block group's surface heat on its canopy. ${slopesTxt}</p>
+    <p>That fit is cross-sectional. Shady blocks also tend to have less pavement and more irrigated yards, so it is not a causal estimate either, and it
+      ignores the extra relief Umbra expects on very hot, bare blocks. Treat the two as brackets on a plausible answer. The allocation itself uses the curve;
+      the range is there so nobody mistakes a model output for a promise.</p>
+    <p>The pixels on the landing page are Landsat 9 Collection 2 Level 2 surface temperature (band ST_B10, scene LC09_L2SP_027039_20230718_02_T1, 30 m),
+      with cloud and water pixels removed, and ESA WorldCover 2021 tree cells at 10 m. When you plant there, the block's pixels shift by the middle of the range and are labelled as modelled.</p></section>
 
   <section><h2>4 · The allocation, and the proof</h2>
     <p>A binary max-heap holds each block's next step, keyed by relief per tree. Umbra keeps buying the top step until the budget runs out. Your limits are honoured throughout: excluded blocks get nothing, caps stop a block at its site capacity, and commitments are funded first.</p>
