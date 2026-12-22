@@ -41,7 +41,7 @@ export default async function report({ params }) {
       <h2>Summary</h2>
       <p>This plan places <b>${fmt(r.g.trees)} trees</b> (about <b>${money(r.cost)}</b> at ${money(r.costPerTree)} each to plant and establish) across
       <b>${fmt(r.g.blocksFunded)} block groups</b> home to <b>${fmt(r.g.peopleReached)} people</b>. We estimate it delivers <b>${fmt(r.g.personDegrees)} person-degrees</b>
-      of summer surface cooling, which is <b>${r.lift.toFixed(1)}×</b> what the same trees would achieve spread evenly or planted hottest-blocks-first.
+      of summer surface cooling, which is <b>${r.lift.toFixed(1)}×</b> the better of the two usual approaches: the same trees spread evenly, or planted hottest-blocks-first.
       ${hot.length ? `${fmt(hotFunded)} of the funded blocks are among the ${fmt(hot.length)} that run more than 3°F hotter than the city average.` : ""}
       It reaches <b>${optPct(r.optimality).replace("≥ ", "at least ")}</b> of a mathematical upper bound on any plan with the same budget and limits.</p>
     </section>

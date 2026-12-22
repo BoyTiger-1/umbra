@@ -8,8 +8,8 @@
 Tell Umbra how many trees your city can afford. It picks the blocks where each one cools the most vulnerable people most, and proves the plan is near-optimal. Five cities, open data.
 
 **Links:**
-- Code: _(GitHub repo link, to be added)_
-- Live demo: _(GitHub Pages link, to be added)_
+- Code: https://github.com/BoyTiger-1/umbra
+- Live demo: https://boytiger-1.github.io/umbra/
 - Video: _(YouTube link, to be added)_
 
 ---

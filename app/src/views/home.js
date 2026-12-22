@@ -77,7 +77,7 @@ export default async function home(ctx = {}) {
       <div class="copy">
         <h2>Where do ${fmt(BUDGET)} trees go?</h2>
         <p class="lede">Umbra puts each tree where it buys the most cooling for the people least able to escape the heat.
-          That is ${f1(ev.lift)}× the relief of planting the same trees evenly or hottest-first, and provably within ${within} of the best possible plan.</p>
+          That is ${f1(ev.lift)}× the relief of the better of the two usual ways, planting evenly or hottest-first, and provably within ${within} of the best possible plan.</p>
         <p class="dim">${fmt(funded)} blocks are funded, in teal. The East Riverside block gets ${fmt(ourTrees)} trees.</p>
         <p class="ctas"><a class="btn primary big" id="sample" href="#/city/austin?b=${BUDGET}&l=${LAMBDA}">Open this plan</a>
           <a class="btn big" href="#/import?tab=city">Use your own city</a></p>

@@ -16,7 +16,7 @@ Say: "Austin has 602 of these. Closing every gap would take 675,000 trees, and a
 
 ### 1:00–1:30 · The workspace
 Screen: "Open this plan". Click through the 3-step walkthrough. Drag the budget from 20k to 50k and back. Point at the baselines panel and "of the proven optimum".
-Say: "Set the budget and the plan re-solves as you drag. Against the two ways cities usually spend it, evenly or hottest-first, Umbra delivers 2.3 times the relief. And because every block has diminishing returns, it can prove this plan is within a hundredth of a percent of the best possible one."
+Say: "Set the budget and the plan re-solves as you drag. Against the two ways cities usually spend it, evenly or hottest-first, Umbra delivers 2.3 times the relief of the better one. And because every block has diminishing returns, it can prove this plan is within a hundredth of a percent of the best possible one."
 
 ### 1:30–1:50 · Equity and one block
 Screen: drag equity weight to 0 then back to 2; watch blocks shift. Click #1 in the ranked list to open its card.

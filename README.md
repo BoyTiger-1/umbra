@@ -1,5 +1,7 @@
 # Umbra
 
+Live: https://boytiger-1.github.io/umbra/
+
 Umbra decides where a city's tree-planting budget should go. You say how many trees the city can afford. Umbra picks the block groups that get them, so the people who are hottest, and least able to escape heat, get the most cooling per tree. It also proves the plan is within a hair of the best possible one.
 
 It ships with five cities built from national open data (Austin, Phoenix, Houston, Atlanta, Philadelphia: 4,919 block groups, 6.9 million people), and you can bring your own city or your own list of planting sites. Everything runs in the browser. There is no server, no account and no API key.
@@ -17,7 +19,7 @@ Shade is one of the few fixes that works block by block, and cities already have
 - Open a city and drag the budget (500 to 500,000 trees). The plan recomputes as you drag, and funded blocks light up on the map.
 - Turn the equity weight up or down. At 0, a degree of cooling counts the same for everyone. Higher values count poverty, children and seniors, people of color and redlining history more.
 - Change the canopy goal. Cities start from their own published target where we could verify one (Phoenix 25%, Philadelphia 30%), and the app says when a goal is an Umbra default.
-- Compare against what cities usually do. The same budget spent evenly, or hottest-blocks-first, delivers far less. At 20,000 trees Umbra gets 2.3× the relief in Austin, 2.4× in Phoenix, 2.3× in Houston, 1.8× in Atlanta and 2.1× in Philadelphia.
+- Compare against what cities usually do. The same budget spent evenly, or hottest-blocks-first, delivers far less. Against the better of those two at 20,000 trees, Umbra gets 2.3× the relief in Austin, 2.4× in Phoenix, 2.3× in Houston, 1.8× in Atlanta and 2.1× in Philadelphia.
 - Click a block for its heat, canopy, people, what makes up its vulnerability score and what the plan does there. Exclude it, or commit a fixed number of trees to it, and the plan re-solves around that decision.
 - Upload your own candidate planting sites (CSV points, GeoJSON points or polygons, or a per-GEOID rules file). Umbra caps each block at the sites you actually have and can rule out no-plant zones.
 - Upload a whole city: any polygons with population, canopy and surface temperature. Umbra guesses the columns, converts absolute temperatures to anomalies and computes areas from the shapes.

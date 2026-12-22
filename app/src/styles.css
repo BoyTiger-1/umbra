@@ -485,3 +485,5 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .plancard { background: none; border: 0; border-top: 1px solid var(--line); padding-top: 14px; }
 .plancard .thumb { border: 0; background: var(--ink-2); }
 .plangrid { gap: 32px var(--gut); }
+
+.view-report .rtools .btn.ghost { color: #f4ece4; }

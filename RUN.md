@@ -2,7 +2,7 @@
 
 Static site, no build step, nothing to install for the app itself.
 
-    cd /Users/ronit/Documents/Hackathons/genhacks/app
+    cd app
     python3 -m http.server 5107 --bind 127.0.0.1
 
 Open http://localhost:5107
@@ -21,13 +21,13 @@ Saved plans, uploads and settings stay in the browser (IndexedDB and localStorag
 
 ## Tests
 
-    cd /Users/ronit/Documents/Hackathons/genhacks/app && node --test tests/
-    cd /Users/ronit/Documents/Hackathons/genhacks/tools && npm install && node e2e.mjs            # server must be running
-    cd /Users/ronit/Documents/Hackathons/genhacks/tools && node e2e.mjs --shots                    # also re-takes docs/ screenshots and the sample PDF
+    cd app && node --test tests/
+    cd tools && npm install && node e2e.mjs            # server must be running
+    cd tools && node e2e.mjs --shots                    # also re-takes docs/ screenshots and the sample PDF
 
 ## Rebuild the data (only if you change the pipeline)
 
-    cd /Users/ronit/Documents/Hackathons/genhacks
+    cd genhacks
     python3 -m venv .venv && .venv/bin/pip install rasterio shapely pyproj numpy requests
     .venv/bin/python -W ignore pipeline/national.py austin      # or phoenix, houston, atlanta, philadelphia
     .venv/bin/python -W ignore pipeline/national.py --index      # refresh app/data/cities/index.json
