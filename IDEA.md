@@ -67,3 +67,7 @@ American Forests **Tree Equity Score**, Austin TX block-group layer (public ArcG
 anomaly (`temp_diff`), poverty / people-of-color / children / seniors / dependency-ratio, EJ-disadvantage
 flag, HOLC redlining grade, Tree Equity Score. Attribution kept in-app and in README. Data is read-only
 reference input; Umbra redistributes a derived/compacted slice with clear credit.
+
+## Update, Dec 22: from one city to a national pipeline
+
+The first build used American Forests' Tree Equity Score export for Austin. Its terms are "All Rights Reserved", so v2 rebuilds every input from free national sources (Census TIGER and ACS, Landsat C2 L2 via Planetary Computer, ESA WorldCover, Mapping Inequality, OpenStreetMap) and uses Tree Equity Score only as an independent check: canopy r = 0.94, heat r = 0.91 across 598 Austin block groups. Five cities ship precomputed (6.9 million people) and the same script runs for any US city. Cooling is now shown as a range between the model curve and each city's own canopy-heat slope, so the tool never presents a modelled number as a measurement.
