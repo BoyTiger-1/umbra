@@ -26,9 +26,9 @@ export function go(path, q, { replace = false } = {}) {
 }
 
 /* Update the query string of the current view without re-rendering it (sliders). */
-export function setQuery(q) {
+export function setQuery(q, path) {
   const { parts } = parse();
-  history.replaceState(null, "", href("/" + parts.join("/"), q));
+  history.replaceState(null, "", href(path || "/" + parts.join("/"), q));
 }
 
 async function dispatch() {

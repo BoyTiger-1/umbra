@@ -1,18 +1,24 @@
 import { cityIndex, loadCity } from "../data.js";
 import { DEFAULTS, empiricalSlope } from "../model.js";
-import { $, fmt, pct, esc } from "../ui.js";
+import { $, $$, fmt, pct, esc, anomColor } from "../ui.js";
 
 export default async function method() {
   const view = $("#view");
   view.className = "view-page prose";
   const idx = await cityIndex().catch(() => []);
   const v = await loadCity("austin").then((c) => c.validation).catch(() => null);
-  const sl = await Promise.all(idx.filter((c) => !c.custom).map((c) => loadCity(c.id).then((d) => [c.city, empiricalSlope(d.features)]).catch(() => null)));
+  const sl = await Promise.all(idx.filter((c) => !c.custom).map((c) => loadCity(c.id).then((d) => [c.city, empiricalSlope(d.features), d.features, c.id]).catch(() => null)));
   const slopes = sl.filter((x) => x && x[1] != null).map(([n, b]) => `${esc(n)} ${(-b / 10).toFixed(1)}°F`).join(", ") ;
   const slopesTxt = slopes ? `Per 10 points of canopy, ground is cooler by: ${slopes}.` : "";
   view.innerHTML = `
   <div class="pagehead"><h1>How Umbra decides</h1>
     <p class="lede">Umbra answers one planning question: with only so many trees, which blocks should get them so that people who are hot and vulnerable get the most cooling?</p></div>
+  <figure class="m-fig">
+    <div class="m-tabs" role="tablist">${sl.filter(Boolean).map(([n, , , id], k) => `<button role="tab" class="${k ? "" : "on"}" data-k="${k}">${esc(n.split(",")[0])}</button>`).join("")}</div>
+    <div id="scatter"></div>
+    <figcaption>Every dot is a block group: its tree canopy against how much hotter or cooler its ground runs than the city at midday.
+      The line is the least-squares slope, which is one end of every cooling range Umbra shows. Shady blocks run cooler, but they also tend to have less pavement, so the slope is a pattern, not a measured effect of planting.</figcaption>
+  </figure>
 
   <section><h2>1 · What we measure, per block group</h2>
     <dl class="defs">
@@ -53,6 +59,13 @@ export default async function method() {
     <p>The pixels on the landing page are Landsat 9 Collection 2 Level 2 surface temperature (band ST_B10, scene LC09_L2SP_027039_20230718_02_T1, 30 m),
       with cloud and water pixels removed, and ESA WorldCover 2021 tree cells at 10 m. When you plant there, the block's pixels shift by the middle of the range and are labelled as modelled.</p></section>
 
+  <section id="years"><h2>3c · Planting over several years</h2>
+    <p>A plan is a priority order, so a multi-year programme plants it front to back: year 1 gets the first slice, and so on. New trees start as saplings.
+      Umbra assumes a crown grows roughly linearly to full size over 15 to 25 years (a planning assumption for a mid-size shade tree) and never counts for less than 5% of it.
+      Each year some trees die: a meta-analysis of street-tree studies found annual survival of 94.9% to 96.5% (Roman and Scatena, 2011, <i>Urban Forestry &amp; Urban Greening</i> 10:269-274).
+      The low case pairs slow growth, low survival and the low end of the cooling range; the high case pairs the opposite ends. With "Replant trees that die" on, every lost tree is replaced the next year as a sapling, and the extra trees are counted.</p>
+    <p>The practical lesson is in the chart: a tree budget buys most of its cooling a decade or more after planting, and without replacement a programme loses a large share of its trees by year 20. Watering and replacement budgets matter as much as the planting count.</p></section>
+
   <section><h2>4 · The allocation, and the proof</h2>
     <p>A binary max-heap holds each block's next step, keyed by relief per tree. Umbra keeps buying the top step until the budget runs out. Your limits are honoured throughout: excluded blocks get nothing, caps stop a block at its site capacity, and commitments are funded first.</p>
     <p>Because every block's returns only fall, sorting every possible step in the city by relief per tree and filling the remaining budget fractionally solves the relaxed problem exactly. No real plan can beat that number. "Of the proven optimum" is the plan's relief divided by that bound.</p>
@@ -68,4 +81,21 @@ export default async function method() {
     <p class="note">US Census Bureau (ACS, TIGERweb) and USGS Landsat: public domain. ESA WorldCover: CC BY 4.0. Mapping Inequality, University of Richmond Digital Scholarship Lab: CC BY-NC-SA 4.0.
       Neighborhood names © OpenStreetMap contributors, ODbL. Validation reference: American Forests Tree Equity Score, fetched at build time and not redistributed. Map library: Leaflet (BSD-2).</p></section>`;
   if (location.hash.includes("#validation")) setTimeout(() => document.getElementById("validation")?.scrollIntoView(), 50);
+  const draw = (k) => {
+    const [, b, F] = sl.filter(Boolean)[k];
+    const W = 1100, H = 430, P = { l: 56, r: 60, t: 16, b: 40 };
+    const X = (c) => P.l + (W - P.l - P.r) * Math.min(1, c / 0.8), Y = (h) => P.t + (H - P.t - P.b) * (1 - (Math.max(-15, Math.min(15, h)) + 15) / 30);
+    const mx = F.reduce((a, f) => a + f.canopy, 0) / F.length, my = F.reduce((a, f) => a + f.heat, 0) / F.length;
+    const y0 = my - b * mx;
+    $("#scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Canopy against heat for every block group">
+      ${[-10, -5, 0, 5, 10].map((h) => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(h)}" y2="${Y(h)}" class="gl"/><text x="${P.l - 8}" y="${Y(h) + 4}" text-anchor="end">${h > 0 ? "+" : ""}${h}°F</text>`).join("")}
+      ${[0, 0.2, 0.4, 0.6, 0.8].map((c) => `<text x="${X(c)}" y="${H - 12}" text-anchor="middle">${c * 100}% canopy</text>`).join("")}
+      ${F.map((f) => `<rect x="${(X(f.canopy) - 3).toFixed(1)}" y="${(Y(f.heat) - 3).toFixed(1)}" width="6" height="6" fill="${anomColor(f.heat)}"/>`).join("")}
+      <line x1="${X(0)}" y1="${Y(y0)}" x2="${X(0.8)}" y2="${Y(y0 + b * 0.8)}" class="fit"/>
+      <text x="${W - P.r}" y="${P.t + 14}" text-anchor="end" class="fitlab">Line: ${(-b / 10).toFixed(1)}°F cooler per 10 points of canopy</text></svg>`;
+  };
+  if (sl.some(Boolean)) {
+    draw(0);
+    $$(".m-tabs button").forEach((bt) => (bt.onclick = () => { $$(".m-tabs button").forEach((x) => x.classList.toggle("on", x === bt)); draw(+bt.dataset.k); }));
+  }
 }

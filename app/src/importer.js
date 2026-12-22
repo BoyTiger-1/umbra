@@ -81,7 +81,7 @@ export function centroid(geom) {
   return best;
 }
 
-function locator(features) {
+export function locator(features) {
   const boxes = features.map((f) => bbox(f.geometry));
   return (x, y) => {
     for (let i = 0; i < features.length; i++) {
