@@ -8,7 +8,7 @@ export default async function method() {
   const idx = await cityIndex().catch(() => []);
   const v = await loadCity("austin").then((c) => c.validation).catch(() => null);
   view.innerHTML = `
-  <div class="pagehead"><p class="eyebrow">Method</p><h1>How Umbra decides</h1>
+  <div class="pagehead"><h1>How Umbra decides</h1>
     <p class="lede">Umbra answers one planning question: with only so many trees, which blocks should get them so that people who are hot and vulnerable get the most cooling?</p></div>
 
   <section><h2>1 · What we measure, per block group</h2>

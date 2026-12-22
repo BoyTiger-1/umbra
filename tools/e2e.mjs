@@ -19,10 +19,16 @@ const text = (sel) => p.locator(sel).first().innerText();
 
 console.log("home");
 await p.goto(BASE, { waitUntil: "networkidle" });
-await p.waitForSelector(".citycard .thumb svg", { timeout: 15000 });
-ok((await p.locator(".citycard[data-id]").count()) === 5, "five precomputed cities listed");
-await p.waitForTimeout(800);
+await p.waitForSelector("#stage", { timeout: 15000 });
+await p.waitForTimeout(600);
+ok(await p.evaluate(() => { const c = document.getElementById("stage"), d = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[0] + d[1] + d[2] > 30; }), "hero draws the Landsat pixels");
+ok((await text(".s-hero h1")).includes("°F"), "hero headline from measured data");
+for (let i = 0; i < 5; i++) await p.click("#iPlant");
+ok(/\d\.\d to \d\.\d°F/.test(await text("#iCool")), "planting shows a modelled cooling range");
+ok((await text("#iTrees")) === "200", "trees counted");
+await p.waitForTimeout(700);
 await shot("1-home.png");
+ok((await p.locator(".citytable tbody tr[data-href^='#/city/']").count()) === 5, "five precomputed cities listed");
 
 console.log("workspace + tour");
 await p.click("#sample");

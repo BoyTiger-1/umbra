@@ -270,3 +270,26 @@ export function evaluate(features, budget, lambda, opts = {}) {
   return { g, s, h, ub, g0, optimality: ub > 0 ? g.vulnPersonDegrees / ub : 1,
     lift: g.vulnPersonDegrees / Math.max(1e-9, Math.max(s.vulnPersonDegrees, h.vulnPersonDegrees)) };
 }
+
+/* A second, data-only estimate to put next to the cooling curve: across a city's
+   own block groups, how much cooler is the ground per extra canopy fraction?
+   Ordinary least squares of heat on canopy. It is cross-sectional (shady blocks
+   also tend to have less pavement), so we show it as the other end of a range,
+   never as the answer. Returns °F per unit canopy fraction (negative). */
+export function empiricalSlope(features) {
+  const pts = features.filter((f) => Number.isFinite(f.heat) && Number.isFinite(f.canopy));
+  const n = pts.length; if (n < 10) return null;
+  const mx = pts.reduce((a, f) => a + f.canopy, 0) / n, my = pts.reduce((a, f) => a + f.heat, 0) / n;
+  let sxy = 0, sxx = 0;
+  for (const f of pts) { sxy += (f.canopy - mx) * (f.heat - my); sxx += (f.canopy - mx) ** 2; }
+  return sxx > 0 ? sxy / sxx : null;
+}
+
+/* Cooling range for adding canopy x to one block: [low, high] of the curve and
+   the city's empirical slope (capped at the block's headroom like the curve). */
+export function coolingRange(bg, x, slope) {
+  const a = coolingAt(bg, x);
+  if (slope == null || !(slope < 0)) return [a, a];
+  const b = -slope * Math.min(x, gapOf(bg));
+  return [Math.min(a, b), Math.max(a, b)];
+}
