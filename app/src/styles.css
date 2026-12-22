@@ -593,3 +593,6 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 
 .panel h2 { font-size: 22px; }
 .tbl { font-size: 15px; }
 @media (max-width: 900px) { .pl-start { grid-template-columns: 1fr 1fr; } }
+.cmpmap { background: none; border: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+.cmpmap figcaption { font-size: 20px; letter-spacing: -.02em; }
+.cmpgrid { gap: var(--gut); }
