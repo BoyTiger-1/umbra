@@ -21,7 +21,7 @@ Projects are kept in IndexedDB in the browser.
 ## Tests
 
     cd app && node --test tests/          # 35 tests: model, plans, dates, survival, files, links
-    cd tools && npm install && node e2e.mjs   # 234 browser checks
+    cd tools && npm install && node e2e.mjs   # 230 browser checks
 
 `e2e.mjs` starts its own server on a `/umbra/` sub-path. Run one part with `first`, `project`, `areas`, `data` or `looks`. The last checks for overlapping text and sideways scroll at 1200x750, 1440x900, 1920x1080, 390x844 and 360x740. Set `CHROME` if Chrome is not found.
 

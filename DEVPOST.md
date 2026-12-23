@@ -44,7 +44,7 @@ A Python pipeline builds each city from open data: Landsat ground temperature, E
 
 The planner gives each tree to the place where it adds the most relief, counting people, degrees and need. Each extra tree in one place helps a little less, which lets us calculate a ceiling no plan can beat. For 20,000 trees, the plan reaches at least 99.99% of that ceiling in all six cities. Inside our model it gives 1.8 to 2.5 times the relief of the better of two common approaches, even share and hottest first.
 
-We have 35 unit tests and 234 browser checks. The browser checks go through every step and look for overlapping text at five screen sizes.
+We have 35 unit tests and 230 browser checks. The browser checks go through every step and look for overlapping text at five screen sizes.
 
 ## Challenges we ran into
 
