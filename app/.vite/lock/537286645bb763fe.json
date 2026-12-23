@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/ronit/Documents/Hackathons/genhacks/app",
+  "configFile": null,
+  "mode": "development",
+  "pid": 2275,
+  "startTime": "darwin:Wed Dec 23 04:58:13 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5107/"
+    ],
+    "network": []
+  }
+}

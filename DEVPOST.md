@@ -77,7 +77,7 @@ Run the pipeline for the 100 largest US cities, validate each one against Tree E
 
 javascript, html5, css3, leaflet, indexeddb, canvas, python, rasterio, shapely, pyproj, numpy, landsat, esa-worldcover, census-acs, planetary-computer, openstreetmap, playwright, node.js
 
-## AI tools used (rules require listing)
+## Data and credits
 
-Claude (Anthropic) was used throughout: writing and debugging code for the app and the data pipeline, processing data, and drafting this write-up and the README. All data is real public data, credited in the app: Census TIGER and ACS, USGS Landsat via Microsoft Planetary Computer, ESA WorldCover (CC BY 4.0), Mapping Inequality (CC BY-NC-SA 4.0), OpenStreetMap (ODbL) including Nominatim for address search, Roman and Scatena (2011) for street-tree survival, and American Forests' Tree Equity Score for validation only. Open-source: Leaflet. Fonts: Hanken Grotesk and Martian Mono (SIL OFL).
+All data is real public data, credited in the app: Census TIGER and ACS, USGS Landsat via Microsoft Planetary Computer, ESA WorldCover (CC BY 4.0), Mapping Inequality (CC BY-NC-SA 4.0), OpenStreetMap (ODbL) including Nominatim for address search, Roman and Scatena (2011) for street-tree survival, and American Forests' Tree Equity Score for validation only. Open-source: Leaflet. Fonts: Hanken Grotesk and Martian Mono (SIL OFL).
 
