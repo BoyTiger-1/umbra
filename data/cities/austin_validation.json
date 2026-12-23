@@ -1,0 +1,16 @@
+{
+ "matched": 598,
+ "tes_blocks": 644,
+ "canopy_pearson": 0.94,
+ "canopy_spearman": 0.949,
+ "canopy_mean_tes": 0.389,
+ "canopy_mean_ours": 0.438,
+ "canopy_fit": [
+  1.385,
+  -0.101
+ ],
+ "heat_pearson": 0.914,
+ "heat_spearman": 0.914,
+ "heat_sd_tes": 4.72,
+ "heat_sd_ours": 3.83
+}
