@@ -25,17 +25,17 @@ export async function flight() {
   const clock = new Date(H.scene.datetime).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
   const cap = innerWidth <= 760 ? 300 : 250, see = (ls, bearing, ms) => { let q = [Infinity, Infinity, -Infinity, -Infinity]; ls.flat().forEach(([x, y]) => { q = [Math.min(q[0], x), Math.min(q[1], y), Math.max(q[2], x), Math.max(q[3], y)]; }); return m.fit([[q[0], q[1]], [q[2], q[3]]], { ms, pitch: 62, bearing, maxZoom: 16.8, room: 20 }); };
   m.setPad({ bottom: cap });
-  const drift = (o, ms) => alive() && !calm() && m.map.easeTo({ duration: ms, easing: slow, essential: true, ...o });
+  const drift = (o, ms, n) => alive() && k === n && !calm() && m.map.easeTo({ duration: ms, easing: slow, essential: true, ...o });
 
   const beats = [
     [8, `This is Austin on a clear summer day. <b>Red ground is hot.</b> Dark green is trees.`, "Satellite ground temperature against the city average, summers 2022 to 2025.", () => {
-      show("heat"); m.setPlanned([]); m.setStreet(null); m.fly({ center: [-97.735, 30.262], zoom: 12.4, pitch: 38, bearing: -14 }, 200).then(() => drift({ center: [-97.728, 30.25], zoom: 13.1, bearing: -4 }, 7600)); }],
+      show("heat"); m.setPlanned([]); m.setStreet(null); m.fly({ center: [-97.735, 30.262], zoom: 12.4, pitch: 38, bearing: -14 }, 200).then(() => drift({ center: [-97.728, 30.25], zoom: 13.1, bearing: -4 }, 7600, 0)); }],
     [10, `On July 18, 2023, the ground around <b>${esc(st.name)}</b> averaged <b>${Math.round(H.scene.block_mean_F)}°F</b>. The city averaged ${Math.round(H.scene.city_mean_F)}°F.`, `${fmt(H.pop)} people live in this block. Trees cover ${pct(H.canopy)} of it. Landsat 9, ${clock}.`, () => {
-      m.setPlanned([]); m.setStreet(lines); see(lines, brg - 80, 3800).then(() => drift({ bearing: brg - 58 }, 6000)); }],
+      m.setPlanned([]); m.setStreet(lines); see(lines, brg - 80, 3800).then(() => drift({ bearing: brg - 58 }, 6000, 1)); }],
     [9, `${miles1(leafy.d)} away, trees cover ${pct(leafy.shade)} of <b>${esc(ls.name)}</b>. The ground there runs <b>${(here.heat - leafy.heat).toFixed(0)}°F cooler</b>.`, `Usual summer midday: ${deg(leafy.heat)} there and ${deg(here.heat)} here, against the city average. Trees are not the only difference.`, () => {
-      m.setPlanned([]); m.setStreet(null); m.setStreet(ls.lines); see(ls.lines, 20, 3800).then(() => drift({ bearing: 44 }, 5000)); }],
+      m.setPlanned([]); m.setStreet(null); m.setStreet(ls.lines); see(ls.lines, 20, 3800).then(() => drift({ bearing: 44 }, 5000, 2)); }],
     [11, `Umbra places <b>${fmt(list.length)} trees</b> back on ${esc(st.name)}. Once grown, the ground around them could be <b>${span(r.cool)}</b> cooler.`, "A model's estimate for the whole block, 15 to 25 years after planting. Each place still needs checking on foot.", () => {
-      m.setStreet(null); m.setPlanned(list); m.growTo(0, 0); see(lines, brg - 70, 3400).then(() => { if (!alive() || k !== 3) return; m.growTo(1, 5200); drift({ bearing: brg - 40 }, 7200); }); }],
+      m.setStreet(null); m.setPlanned(list); m.growTo(0, 0); see(lines, brg - 70, 3400).then(() => { if (!alive() || k !== 3) return; m.growTo(1, 5200); drift({ bearing: brg - 40 }, 7200, 3); }); }],
     [7, `Now find <b>your street</b>. Umbra stays with you from the first look to the third summer of watering.`, "Austin, Phoenix, Houston, Atlanta, Philadelphia and Seattle are ready to search.", () => { m.setPad({}); m.fly({ center: S.start.c, ...homeCam() }, 5200); }],
   ];
 
