@@ -1,10 +1,6 @@
-/* A scenario = city + budget + equity weight + canopy goal + constraints.
-   This module turns scenarios into results, URLs, saved plans and CSV, so every
-   view (workspace, plans, compare, report) computes them the same way. */
+/* Parameter snapshots for the model, and plan links from the first version of Umbra, which
+   are still read so that old links open as projects. */
 import * as M from "./model.js";
-import { toOpts } from "./importer.js";
-import * as store from "./store.js";
-import { label } from "./data.js";
 
 export const BUDGET_MIN = 500, BUDGET_MAX = 500000;
 
@@ -47,68 +43,3 @@ export function toQuery(s, city, extra = {}) {
   return { ...q, ...extra };
 }
 const clamp = (x, a, b) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : NaN);
-
-export async function resolveSites(s) {
-  if (s.siteSetId && !s.siteSet) s.siteSet = (await store.get("sites", s.siteSetId)) || null;
-  return s.siteSet;
-}
-
-export function run(city, s, params) {
-  return withParams({ ...(params || {}), GOAL: s.goal }, () => {
-    const opts = toOpts(city.features, s.siteSet, s.manual);
-    const r = M.evaluate(city.features, s.budget, s.lambda, opts);
-    r.opts = opts;
-    r.fullBuild = M.fullBuildTrees(city.features, opts);
-    r.cost = r.g.trees * M.PARAMS.COST_PER_TREE;
-    r.costPerTree = M.PARAMS.COST_PER_TREE;
-    r.curve = M.reliefCurve(city.features, s.lambda, BUDGET_MAX, opts);
-    // equity shift: share of trees to the most vulnerable quarter, and to redlined C/D blocks
-    const v = city.features.map(M.vulnerability), cut = [...v].sort((a, b) => b - a)[Math.floor(v.length / 4)] ?? 1;
-    const share = (res, pred) => { let t = 0, a = 0; res.treesBG.forEach((n, i) => { t += n; if (pred(city.features[i], i)) a += n; }); return t ? a / t : 0; };
-    const top = (f, i) => v[i] >= cut, red = (f) => f.holc === "C" || f.holc === "D";
-    r.equity = { topNow: share(r.g, top), top0: share(r.g0, top), redNow: share(r.g, red), red0: share(r.g0, red),
-      hasHolc: city.features.some((f) => f.holc) };
-    r.slope = city.slope ??= M.empiricalSlope(city.features);
-    r.sched = M.schedule(city.features, r.g, s.years ?? 5, r.slope, s.replant !== false);
-    r.ranked = r.g.treesBG.map((t, i) => [i, t, r.g.perBG[i] * city.features[i].pop * M.weightOf(city.features[i], s.lambda)])
-      .filter((x) => x[1] > 0).sort((a, b) => b[2] - a[2]);
-    return r;
-  });
-}
-
-export function planRecord(city, s, r, name, existing) {
-  const alloc = {};
-  r.g.treesBG.forEach((t, i) => { if (t > 0) alloc[city.features[i].id] = t; });
-  const now = Date.now();
-  return {
-    id: existing?.id || store.uid("plan"), name: name || existing?.name || `${city.meta?.city || city.city} · ${s.budget.toLocaleString()} trees`,
-    cityId: city.id, cityName: city.meta?.city || city.city, budget: s.budget, lambda: s.lambda, goal: s.goal, years: s.years ?? 5, replant: s.replant !== false,
-    siteSetId: s.siteSetId || null, siteSetName: s.siteSet?.name || null, manual: s.manual,
-    params: { ...M.PARAMS, GOAL: s.goal }, created: existing?.created || now, updated: now,
-    summary: { personDegrees: r.g.personDegrees, vulnPersonDegrees: r.g.vulnPersonDegrees, trees: r.g.trees,
-      people: r.g.peopleReached, blocks: r.g.blocksFunded, optimality: r.optimality, lift: r.lift, cost: r.cost,
-      topShare: r.equity.topNow, redShare: r.equity.redNow },
-    alloc,
-  };
-}
-
-export function scenarioFromPlan(p) {
-  return { budget: p.budget, lambda: p.lambda, goal: p.goal, years: p.years ?? 5, replant: p.replant !== false, siteSetId: p.siteSetId, siteSet: null,
-    manual: { exclude: [...(p.manual?.exclude || [])], must: { ...(p.manual?.must || {}) } } };
-}
-
-export function csv(city, s, r) {
-  return withParams({ GOAL: s.goal }, () => {
-    const rows = [["rank", "geoid", "neighborhood", "trees", "est_cost_usd", "canopy_now_pct", "canopy_after_pct", "est_cooling_F_low", "est_cooling_F_high", "first_planting_year", "people", "heat_anomaly_F", "vulnerability", "holc"]];
-    const firstYear = new Map();
-    r.sched?.rows.forEach((row) => row.started.forEach((i) => firstYear.set(i, row.year)));
-    r.ranked.forEach(([i, trees], k) => {
-      const bg = city.features[i], steps = r.g.steps[i];
-      rows.push([k + 1, bg.id, `"${label(bg).replace(/"/g, "'")}"`, trees, Math.round(trees * r.costPerTree), (100 * bg.canopy).toFixed(1),
-        (100 * Math.min(bg.canopy + steps * M.PARAMS.STEP, Math.max(bg.canopy, s.goal))).toFixed(1),
-        ...M.coolingRange(bg, steps * M.PARAMS.STEP, r.slope).map((v) => v.toFixed(2)), firstYear.get(i) ?? "", bg.pop, bg.heat,
-        M.vulnerability(bg).toFixed(3), bg.holc || ""]);
-    });
-    return rows.map((x) => x.join(",")).join("\n");
-  });
-}

@@ -113,7 +113,7 @@ export function clean() { const m = S.map; if (!m) return; m.setStreet(null); m.
 /* ── sheets ── */
 export async function sheet(name, arg) {
   const steps = P.STEPS.map((s) => s[0]), fresh = S.step !== name; S.step = name; S.moved = true;
-  document.body.classList.remove("home"); document.body.classList.toggle("has-row", !!S.proj); row(); if (fresh) clean();
+  document.body.classList.remove("home"); document.body.classList.toggle("has-row", !!S.proj); row(); if (fresh) { clean(); if (S.layer === "plan" && name !== "plan") show("heat"); }
   if (S.proj && name === "street") name = "area";
   await sheetFns[name]?.(arg); if (fresh) { $("#body").scrollTop = 0; $("#sheet").focus({ preventScroll: true }); }
   if (S.proj && steps.includes(S.step)) document.title = `${S.proj.name} · Umbra`;
@@ -123,8 +123,8 @@ export function openSheet(html, { wide = false, tall = false } = {}) {
   if (was) sh.style.setProperty("--sh", ""); else $("#body").scrollTop = k; if (tall && phone()) sh.style.setProperty("--sh", "74dvh"); pad(); fillRanges($("#body")); return $("#body");
 }
 export function pad() {
-  const sh = $("#sheet"); if (!S.map) return; const r = $("#row").hidden ? 0 : $("#row").offsetHeight;
-  S.map.setPad(sh.hidden ? { bottom: r } : phone() ? { top: 120, bottom: Math.min(innerHeight * 0.7, sh.offsetHeight + r) } : { right: parseFloat(getComputedStyle(sh).width) + 20, bottom: r + 10, top: 80 });
+  const sh = $("#sheet"); if (!S.map) return; const r = $("#row").hidden ? 0 : $("#row").offsetHeight; sh.style.transition = "none"; const wide = parseFloat(getComputedStyle(sh).width); sh.offsetWidth; sh.style.transition = "";
+  S.map.setPad(sh.hidden ? { bottom: r } : phone() ? { top: 120, bottom: Math.min(innerHeight * 0.7, sh.offsetHeight + r) } : { right: wide + 20, bottom: r + 10, top: 80 });
 }
 export const fillRanges = (root) => root.querySelectorAll("input[type=range]").forEach((r) => { const f = () => r.style.setProperty("--v", `${(100 * (r.value - r.min)) / (r.max - r.min)}%`); f(); r.addEventListener("input", f); });
 
@@ -132,7 +132,7 @@ export const fillRanges = (root) => root.querySelectorAll("input[type=range]").f
 export function row() {
   const el = $("#row"), p = S.proj; el.hidden = !p; if (!p) return; const d = P.done(p), nx = P.nextStep(p);
   const seen = row.seen?.id === p.id ? row.seen.d : null;
-  el.innerHTML = `<div class="who"><b title="${esc(p.name)}">${esc(p.name)}</b><a class="link" href="#/projects"><span>All projects</span></a></div><ol>${P.STEPS.slice(1).map(([k, n], i) => { const ok = d[k], cur = S.step === k; return `<li><a href="#/p/${p.id}/${k}" ${cur ? 'aria-current="step"' : ""} aria-label="${n}${ok ? ", done" : k === nx ? ", next" : ""}"><svg viewBox="0 0 64 60" aria-hidden="true"><g class="tree ${ok && seen && !seen[k] ? "sway" : ""}">${ok ? treeSVG(32, 46, 45, cur ? "new" : "old", i + 2) : `${treeSVG(32, 46, 21, "new", i)}<path d="M39 46V27" stroke="#b4d4c0" stroke-width="2"/>`}</g>${cur ? '<circle cx="32" cy="46" r="7" fill="#ffe14d" stroke="#0b3b34" stroke-width="3"/>' : ""}</svg>${n}</a></li>`; }).join("")}</ol>`;
+  el.innerHTML = `<div class="who"><b title="${esc(p.name)}">${esc(p.name)}</b><a class="link" href="#/projects"><span>All projects</span></a></div><ol>${P.STEPS.slice(1).map(([k, n], i) => { const ok = d[k], cur = S.step === k; return `<li><a href="#/p/${p.id}/${k}" ${cur ? 'aria-current="step"' : ""} aria-label="${n}${ok ? ", done" : k === nx ? ", next" : ""}"><svg viewBox="0 0 64 60" aria-hidden="true"><g class="tree ${ok && seen && !seen[k] ? "sway" : ""}">${ok ? treeSVG(32, 46, 45, cur ? "new" : "old", i + 2) : `${treeSVG(32, 46, 28, "new", i)}<path d="M41 46V22" stroke="#b4d4c0" stroke-width="2"/>`}</g>${cur ? '<circle cx="32" cy="46" r="7" fill="#ffe14d" stroke="#0b3b34" stroke-width="3"/>' : ""}</svg>${n}</a></li>`; }).join("")}</ol>`;
   row.seen = { id: p.id, d };
 }
 
@@ -158,12 +158,13 @@ export async function adopt(p, msg) {
 }
 
 /* ── results, remembered while nothing they depend on changes ── */
-const memo = new Map();
+const memo = new Map(), spotMemo = new Map();
+function spotsFor(p) { if (p.area.kind !== "street" || !S.G || !S.full) return null; const k = p.cityId + JSON.stringify(p.area.lines); if (!spotMemo.has(k)) { if (spotMemo.size > 30) spotMemo.clear(); spotMemo.set(k, P.spotsAlong(S.G, S.city, p)); } return spotMemo.get(k); }
 export function learned(p) { const s = C.survival((p.stops || []).flatMap((x) => x.trees)); return s; }
 export function result(p, o) {
-  const sv = learned(p), use = sv.ready && !p.published ? sv.range : null, k = JSON.stringify([p.cityId, p.area.kind === "city" ? "c" : p.area, o.way, o.trees, p.lambda, p.goal, p.years, p.replant, p.manual, p.siteSet, use, M.PARAMS]);
+  const sv = learned(p), use = sv.ready && !p.published ? sv.range : null, spots = spotsFor(p), k = JSON.stringify([!!spots, p.cityId, p.area.kind === "city" ? "c" : p.area, o.way, o.trees, p.lambda, p.goal, p.years, p.replant, p.manual, p.siteSet, use, M.PARAMS]);
   if (memo.has(k)) return memo.get(k); if (memo.size > 60) memo.clear();
-  const r = P.evaluate(S.city, p, o, { survival: use }); r.usedOwn = !!use; memo.set(k, r); return r;
+  const r = P.evaluate(S.city, p, o, { survival: use, spots }); r.usedOwn = !!use; memo.set(k, r); return r;
 }
 export const option = (p) => p.options.find((o) => o.id === p.choice) || p.options[0];
 const drafts = new Map();
@@ -175,7 +176,7 @@ export async function choose(id) {
   const p = S.proj, planted = (p.stops || []).some((s) => s.trees.some((t) => t.planted)); if (S.G && !S.full) await S.ready;
   if (planted && p.choice !== id) return toast("Some of these trees are already planted, so the plan is locked. Start a new project for a new plan.");
   const o = p.options.find((x) => x.id === id), d = planted ? null : draftStops(p, o);
-  await commit((q) => { q.choice = id; if (!planted) { q.stops = d ? P.assignSpecies(d.stops, q.species) : null; q.short = d?.short || 0; q.crewSeen = false; } }, "choosing a plan");
+  await commit((q) => { q.choice = id; if (!planted) { q.stops = d ? P.assignSpecies(d.stops, q.species) : null; q.short = d?.short || 0; q.placed = d?.placed || 0; q.crewSeen = false; } }, "choosing a plan");
 }
 /* move the map to whatever the current project or street is */
 export function frame(ms = 1500, opt = {}) {

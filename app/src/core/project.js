@@ -61,7 +61,7 @@ export function stepFor(blocks, trees) {
 
 export function goalOf(city, p) { return p.goal ?? city.meta?.goal ?? city.goal ?? 0.4; }
 
-export function evaluate(city, p, o, { survival = null } = {}) {
+export function evaluate(city, p, o, { survival = null, spots = null } = {}) {
   const F = city.features, shares = (city.shareCache ??= new WeakMap()).get(p.area) || areaShares(F, p.area);
   city.shareCache.set(p.area, shares);
   const idx = [...shares.keys()], sub = idx.map((i) => F[i]);
@@ -69,7 +69,7 @@ export function evaluate(city, p, o, { survival = null } = {}) {
   if (!sub.length) return { empty: true, idx, sub, shares, slope };
   return withParams({ GOAL: goalOf(city, p), STEP: stepFor(sub, o.trees) }, () => {
     const opts = toOpts(sub, p.siteSet, p.manual || {});
-    sub.forEach((f, k) => { const s = shares.get(idx[k]); if (s < 0.98) opts.cap.set(k, Math.min(opts.cap.get(k) ?? Infinity, roomFor(f, s))); });
+    sub.forEach((f, k) => { const s = shares.get(idx[k]); if (s < 0.98) opts.cap.set(k, Math.min(opts.cap.get(k) ?? Infinity, roomFor(f, s))); if (spots) opts.cap.set(k, Math.min(opts.cap.get(k) ?? Infinity, spots.get(f.id) || 0)); });
     const g = o.way === "even" ? M.chooseSpread(sub, o.trees, p.lambda, opts) : o.way === "hot" ? M.chooseHottestFirst(sub, o.trees, p.lambda, opts) : M.chooseGreedy(sub, o.trees, p.lambda, opts);
     if (!g.log) { g.log = []; const left = g.steps.slice(); const order = sub.map((_, k) => k).sort((a, b) => sub[b].heat - sub[a].heat);
       if (o.way === "hot") order.forEach((k) => { while (left[k]-- > 0) g.log.push(k); }); else for (let more = true; more;) { more = false; order.forEach((k) => { if (left[k] > 0) { left[k]--; g.log.push(k); more = true; } }); } }
@@ -118,6 +118,13 @@ export function makeStops(G, city, p, res, { max = MAX_TREES } = {}) {
   const out = route(stops).map((s, k) => ({ id: `s${k + 1}`, ...s }));
   return { stops: out, placed, wanted: [...res.alloc.values()].reduce((a, b) => a + b, 0), short: [...left.values()].reduce((a, b) => a + b, 0) };
 }
+/* open places along a street project, by block: a plan never promises more than fit */
+export function spotsAlong(G, city, p) {
+  const all = new Map([...areaShares(city.features, p.area).keys()].map((i) => [i, Infinity])), n = new Map();
+  for (const s of makeStops(G, city, p, { alloc: all }, { max: Infinity }).stops) n.set(s.block, (n.get(s.block) || 0) + s.trees.length);
+  return n;
+}
+
 export function locate(F) {
   const boxes = (F.boxes ??= F.map((f) => bbox(f.geometry))); let last = -1;
   const hit = (i, x, y) => { const b = boxes[i]; return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && geomContains(F[i].geometry, x, y); };
@@ -201,7 +208,7 @@ export function check(o) {
   return { v: 1, id: str(o.id, 40).replace(/[^\w-]/g, "") || uid(), cityId: str(o.cityId, 60), name: str(o.name, 80) || "Shared project", area, lambda: num(o.lambda, 0, 4, 2), goal: o.goal == null ? null : num(o.goal, 0.05, 0.9, 0.4),
     years: Math.round(num(o.years, 1, 10, 1)), replant: o.replant !== false, options, choice: options.some((x) => x.id === o.choice) ? o.choice : null,
     species: (Array.isArray(o.species) ? o.species : []).slice(0, 12).map((s) => ({ id: str(s?.id, 12), share: num(s?.share, 1, 100, 1) })), date: day(o.date), perDay: Math.round(num(o.perDay, 1, 500, 20)), inches: num(o.inches, 0.5, 6, 2),
-    stops: stops?.length ? stops : null, docs, crewSeen: !!o.crewSeen, caseSeen: !!o.caseSeen, created: num(o.created, 0, 1e14, Date.now()), updated: num(o.updated, 0, 1e14, Date.now()),
+    stops: stops?.length ? stops : null, ...(o.short > 0 ? { short: Math.round(num(o.short, 0, 5e5, 0)) } : {}), ...(o.placed > 0 ? { placed: Math.round(num(o.placed, 0, 5e5, 0)) } : {}), docs, crewSeen: !!o.crewSeen, caseSeen: !!o.caseSeen, created: num(o.created, 0, 1e14, Date.now()), updated: num(o.updated, 0, 1e14, Date.now()),
     ...(o.manual ? { manual: { exclude: (o.manual.exclude || []).map((x) => str(x, 40)), must: ints(o.manual.must) } } : {}), ...S };
 }
 const ints = (m) => Object.fromEntries(Object.entries(m || {}).filter(([, n]) => Number.isFinite(+n) && +n >= 0).map(([a, n]) => [String(a).slice(0, 40), Math.round(+n)]));

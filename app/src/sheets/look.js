@@ -38,7 +38,7 @@ export async function street() {
     const q = percentile(Float64Array.from(F, (x) => x.heat).sort(), f.heat); compare = q >= 0.5 ? `Hotter than <b>${Math.round(q * 100)} in 100</b> blocks` : `Cooler than <b>${Math.round((1 - q) * 100)} in 100</b> blocks`;
   }
   temp = temp && JSON.stringify(temp.area) === JSON.stringify(area) ? temp : P.newProject(S.cityId, area, name, { goal: null });
-  const shares = P.areaShares(F, area), blocks = [...shares.keys()].map((i) => F[i]), pop = blocks.reduce((a, b) => a + b.pop, 0), w = (k) => blocks.reduce((a, b) => a + b[k] * b.pop, 0) / Math.max(1, pop), room = [...shares].reduce((a, [i, s]) => a + P.roomFor(F[i], s), 0);
+  const shares = P.areaShares(F, area), blocks = [...shares.keys()].map((i) => F[i]), pop = blocks.reduce((a, b) => a + b.pop, 0), w = (k) => blocks.reduce((a, b) => a + b[k] * b.pop, 0) / Math.max(1, pop), room = result(temp, temp.options[0]).room ?? 0;
   const most = Math.max(5, Math.min(200, room)); want = Math.min(want, most); const long = isSt && L.prof.length > L.win[1] - L.win[0] + 30;
   const body = openSheet(`
     <h1>${esc(name)}<small>${esc(sub)}</small></h1>

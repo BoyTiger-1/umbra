@@ -115,3 +115,11 @@ test("links and files: round trip, long projects shrink, damaged input is refuse
   assert.throws(() => P.check({ v: 2 })); assert.throws(() => P.check({ v: 1, area: { kind: "poly", ring: [[1, 2]] } })); await assert.rejects(P.fromLink("not-a-link"));
   const evil = P.check({ v: 1, area: { kind: "city" }, options: [{ way: "relief", trees: 1e12 }], name: "x".repeat(500), date: "tomorrow", id: "<img>" }); assert.equal(evil.options[0].trees, 500000); assert.equal(evil.name.length, 80); assert.equal(evil.date, null); assert.equal(evil.id, "img");
 });
+
+test("a street plan never promises more trees than the street has open places", () => {
+  for (const name of ["Anken Dr", "Burton Dr", "Duval St"]) {
+    const p = P.newProject("austin", streetArea(name), name, { options: [{ id: "a", way: "relief", trees: 400 }] }), spots = P.spotsAlong(ga, austin, p), total = [...spots.values()].reduce((a, b) => a + b, 0);
+    const r = P.evaluate(austin, p, p.options[0], { spots }), d = P.makeStops(ga, austin, p, r);
+    assert.ok(total > 0 && r.g.trees <= total, `${name}: ${r.g.trees} of ${total}`); assert.equal(d.short, 0); assert.equal(d.placed, r.g.trees); assert.ok(r.room <= total);
+  }
+});

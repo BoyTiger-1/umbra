@@ -72,15 +72,16 @@ export async function plan() {
   const p = S.proj, cityWide = p.area.kind === "city", F = S.city.features; if (!focus || !p.options.some((o) => o.id === focus) || plan.pid !== p.id) focus = p.choice || p.options[0].id; plan.pid = p.id;
   const first = result(p, p.options[0]); if (first.empty) { openSheet(`<h1>No blocks here yet</h1><p class="say">The area doesn't touch any block with data.</p>${next("area", "Change the area")}`); return; }
   const hi = Math.max(20, cityWide ? 500000 : Math.min(5000, first.room)), surv = learned(p).ready ? learned(p).range : M.SCHED.SURV;
-  openSheet(`<h1>How will you spend them?<small>${esc(P.WAYS.relief.say)} The other two are what cities often do instead.</small></h1>
+  openSheet(`<h1>How will you spend your trees?<small>${esc(P.WAYS.relief.say)} The other two are what cities often do instead.</small></h1>
     <div class="ctl"><label for="n"><span>Trees you can afford</span><input class="num" id="nn" inputmode="numeric" aria-label="Number of trees" value="${fmt(p.options.find((o) => o.id === focus).trees)}"></label><input type="range" id="n" min="0" max="1000" value="${fromBudget(Math.min(hi, p.options.find((o) => o.id === focus).trees), hi)}"><div class="ends"><span id="cost"></span><span>room for ${fmt(first.room)}</span></div></div>
     <div class="ctl"><label for="yr"><span>Look ahead</span><b id="yv"></b></label><input type="range" id="yr" min="0" max="25" value="${year}"></div>
     <div class="opts" id="opts" role="radiogroup" aria-label="Plans"></div>
-    <div class="acts"><button class="btn sun" id="use"></button><button class="btn slim" id="vary">Compare another amount</button></div>
+    <button class="btn slim" id="vary">Compare another amount</button>
     <figure><h2>Shade takes years</h2><div id="curve" style="margin-top:10px"></div><figcaption id="ct"></figcaption></figure>
     <details><summary>Who should count most?</summary><div class="ctl"><label for="lam"><span>Extra weight for people heat hits hardest</span><b id="lv">${p.lambda.toFixed(1)}</b></label><input type="range" id="lam" min="0" max="40" value="${p.lambda * 10}"><div class="ends"><span>everyone equal</span><span>most at risk first</span></div><p class="small">Counts poverty, children and older people, people of color and 1930s redlining. At 0, one degree is worth the same for everyone.</p></div><button class="btn slim" id="risk">Show who that is on the map</button></details>
     <details ${cityWide ? "open" : ""}><summary>Years of planting and lost trees</summary><div class="ctl"><label for="ys"><span>Plant over</span><b id="ysv">${plural(p.years, "year")}</b></label><input type="range" id="ys" min="1" max="10" value="${p.years}"></div><label class="inline"><input type="checkbox" id="rep" ${p.replant ? "checked" : ""} style="width:24px;height:24px;accent-color:#c8ea52"> Replace trees that die</label></details>
-    <details id="proof"><summary>The numbers behind it</summary><div id="nums"></div><button class="btn slim" id="csv">Download the blocks as CSV</button></details>`, { wide: true });
+    <details id="proof"><summary>The numbers behind it</summary><div id="nums"></div><button class="btn slim" id="csv">Download the blocks as CSV</button></details>
+    <div class="acts stick"><button class="btn sun" id="use"></button></div>`, { wide: true });
   pad(); S.map?.setArea(p.area); S.map?.setStreet(p.area.kind === "street" ? p.area.lines : null); show(cityWide ? "plan" : "heat"); frame();
   const paint = () => {
     const opts = p.options.map((o) => ({ o, r: result(p, o) })), max = Math.max(...opts.map((x) => x.r.g.trees), 1), best = Math.max(...opts.map((x) => x.r.g.vulnPersonDegrees)), cur = opts.find((x) => x.o.id === focus);

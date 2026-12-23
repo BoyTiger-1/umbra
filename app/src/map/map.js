@@ -69,11 +69,11 @@ export async function createMap(el, start) {
   const corners = (g) => { const a = unmerc(g.x0, g.y1), b = unmerc(g.x0 + g.w * g.res, g.y1 - g.h * g.res); return [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]; };
   api.setHeat = (G) => {
     map.addSource("heat", { type: "canvas", canvas: heatCanvas(G), animate: false, coordinates: corners(G.heat) });
-    map.addLayer({ id: "heat", type: "raster", source: "heat", paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" } }, "water");
+    map.addLayer({ id: "heat", type: "raster", source: "heat", paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" } }, "water"); api.show(api.layer);
   };
   api.setTrees = (G) => {
     api.G = G; map.addSource("shade", { type: "canvas", canvas: shadeCanvas(G), animate: false, coordinates: corners(G.heat) });
-    map.addLayer({ id: "shade", type: "raster", source: "shade", paint: { "raster-opacity": Z(13.4, 0.92, 14.4, 0.4), "raster-fade-duration": 0 } }, "water"); grow();
+    map.addLayer({ id: "shade", type: "raster", source: "shade", paint: { "raster-opacity": Z(13.4, 0.92, 14.4, 0.4), "raster-fade-duration": 0 } }, "water"); api.show(api.layer); grow();
   };
   api.setBuildings = (B) => src("bld").setData(FC(B ? B.b.map(([h, r]) => ({ type: "Feature", properties: { h: h || 4 }, geometry: { type: "Polygon", coordinates: [undelta(r, B.origin)] } })) : []));
 
@@ -119,7 +119,7 @@ export async function createMap(el, start) {
       map.setFeatureState({ source: "blocks", id: i }, { c, o });
     });
   }
-  api.show = (l) => { api.layer = l; if (map.getLayer("shade")) map.setPaintProperty("shade", "raster-opacity", l === "shade" ? 1 : Z(13.4, 0.92, 14.4, 0.4)); if (map.getLayer("heat")) map.setPaintProperty("heat", "raster-saturation", l === "shade" ? -0.75 : 0); paintBlocks(); };
+  api.show = (l) => { api.layer = l; const quiet = !["heat", "shade"].includes(l); if (map.getLayer("shade")) map.setPaintProperty("shade", "raster-opacity", quiet ? 0.18 : l === "shade" ? 1 : Z(13.4, 0.92, 14.4, 0.4)); if (map.getLayer("heat")) { map.setPaintProperty("heat", "raster-saturation", l === "shade" ? -0.75 : 0); map.setPaintProperty("heat", "raster-opacity", quiet ? 0.28 : 1); } paintBlocks(); };
   api.setPlan = (m) => { plan = m; if (api.layer === "plan") paintBlocks(); };
   api.repaint = paintBlocks;
   api.select = (i) => { if (sel != null) map.setFeatureState({ source: "blocks", id: sel }, { sel: false }); sel = i; if (i != null) map.setFeatureState({ source: "blocks", id: i }, { sel: true }); };
