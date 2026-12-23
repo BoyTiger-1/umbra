@@ -314,7 +314,8 @@ export function coolLabel(bg, x, slope) {
    `replace`, every tree that dies is replanted the next year as a sapling. */
 export const SCHED = Object.freeze({ SURV: [0.949, 0.965], MATURE: [25, 15], HORIZON: 25 });
 
-export function schedule(features, g, years, slope, replace = false) {
+/* `surv` lets a project use the yearly survival its own check-ups have shown. */
+export function schedule(features, g, years, slope, replace = false, surv = SCHED.SURV) {
   years = Math.max(1, Math.min(10, Math.round(years) || 1));
   const per = features.map(treesPerStep);
   const total = g.log.reduce((a, i) => a + per[i], 0);
@@ -333,7 +334,7 @@ export function schedule(features, g, years, slope, replace = false) {
   // simulate each case year by year; optionally replant every tree that dies
   const curve = Array.from({ length: SCHED.HORIZON + 1 }, (_, t) => ({ t }));
   for (const [key, k] of [["lo", 0], ["hi", 1]]) {
-    const sv = SCHED.SURV[k], M = SCHED.MATURE[k];
+    const sv = surv[k], M = SCHED.MATURE[k];
     const live = features.map(() => []);               // block -> [{age, n}]
     let replanted = 0;
     for (let t = 0; t <= SCHED.HORIZON; t++) {

@@ -1,0 +1,17 @@
+// node walk.mjs outdir [w] [h] [names] : opens each main screen of one project and photographs it
+import { launch } from "./browser.mjs"; import { mkdirSync } from "node:fs";
+const [out, w = 1440, h = 900, only = ""] = process.argv.slice(2), base = process.env.BASE || "http://localhost:5121/"; mkdirSync(out, { recursive: true });
+const b = await launch(), p = await b.newPage({ viewport: { width: +w, height: +h }, isMobile: +w < 700, hasTouch: +w < 700, deviceScaleFactor: +w < 700 ? 2 : 1 });
+p.on("console", (m) => m.type() === "error" && console.log("ERR", m.text().slice(0, 300), m.location().url)); p.on("pageerror", (e) => console.log("PAGEERR", e.stack.slice(0, 500)));
+const want = (n) => !only || only.split(",").includes(n), wait = (ms) => p.waitForTimeout(ms), shot = async (n) => { if (!want(n)) return; await p.waitForFunction(() => { const t = document.querySelector("#toasts"); return !t.children.length; }, null, { timeout: 9000 }).catch(() => {}); await p.screenshot({ path: `${out}/${n}.png` });
+  const bad = await p.evaluate(() => { const o = [], W = innerWidth; if (document.documentElement.scrollWidth > W) o.push("page wider than window"); for (const e of document.querySelectorAll("#body *")) { if (e.closest(".scroll,.strip,svg") || !e.children.length === false && !e.textContent.trim()) continue; const r = e.getBoundingClientRect(), s = document.querySelector("#sheet").getBoundingClientRect(); if (r.width && r.right > s.right + 2) { o.push(`${e.tagName}.${e.className} sticks out ${Math.round(r.right - s.right)}`); break; } } return o; }); if (bad.length) console.log(n, bad.join("; ")); };
+const hash = async (h, ms = 2300) => { await p.evaluate((x) => { location.hash = x; }, h); await wait(ms); };
+await p.goto(base); await p.waitForFunction("window.ready && document.querySelector('#map').classList.contains('on')", null, { timeout: 40000 }).catch((e) => console.log(e.message)); await p.waitForFunction("document.querySelectorAll('#welcome .chip').length>1"); await wait(2200);
+await shot("home"); await p.fill("#q", "riverside"); await wait(500); await shot("search"); await p.keyboard.press("Escape");
+await hash("/austin", 2600); await shot("city"); await p.fill("#q", "anken"); await wait(300); await p.keyboard.press("Enter"); await wait(3000); await shot("street");
+await p.evaluate(() => { document.querySelector("#body").scrollTop = 9999; }); await wait(300); await shot("street2"); await p.evaluate(() => { document.querySelector("#body").scrollTop = 0; });
+await p.click("#start"); await wait(2800); await shot("area"); const id = await p.evaluate(() => location.hash.split("/")[2]); const go = (s, ms) => hash(`/p/${id}/${s}`, ms);
+await go("plan", 3000); await shot("plan"); const c = await p.$("[data-choose],#choose,.opt .btn.sun"); console.log("choose", !!c); await p.evaluate(async () => { const a = await import("./src/app.js"); await a.choose("a"); }); await go("trees"); await shot("trees"); await p.evaluate(() => { document.querySelector("#body").scrollTop = 420; }); await wait(300); await shot("trees2");
+await go("dates"); await shot("dates"); await go("crew"); await shot("crew"); await go("case"); await shot("case"); await p.evaluate(() => { document.querySelector("#body").scrollTop = 420; }); await wait(300); await shot("case2"); await go("care"); await shot("care");
+await hash("/projects"); await shot("projects"); await hash("/about", 2600); await shot("about"); await hash("/settings"); await shot("settings"); await hash("/own"); await shot("own");
+await b.close();

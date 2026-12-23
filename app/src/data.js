@@ -1,4 +1,4 @@
-/* City registry: the five precomputed cities shipped with the app plus any city the
+/* City registry: the precomputed cities shipped with the app plus any city the
    user has uploaded (kept in IndexedDB). Everything downstream sees one shape. */
 import * as store from "./store.js";
 
@@ -36,4 +36,4 @@ export async function loadCity(id) {
 }
 
 export function forget(id) { cache.delete(id); }
-export const label = (bg) => bg.nb || `Block group …${bg.id.slice(-6)}`;
+export const label = (bg) => bg.nb || `Census block ${bg.id.slice(-6)}`;

@@ -2,34 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Umbra · plant where heat hurts most</title>
-<meta name="description" content="Umbra tells a city where to plant a limited tree budget so the hottest, most vulnerable people get the most cooling per tree.">
-<meta name="theme-color" content="#0c0a09">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e8553a'/%3E%3Ccircle cx='22' cy='12' r='13' fill='%230d1012'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="src/styles.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Umbra · find your street, plan its shade</title>
+<meta name="description" content="Search a street, see how hot it gets and who lives there, plan where trees go, and look after them for three years.">
+<meta name="theme-color" content="#0b3b34">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffe14d'/%3E%3Cpath d='M31 16A15 15 0 1 1 11 2c-3 9 5 20 20 14z' fill='%230b3b34'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-sans-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="src/app.css">
 <link rel="stylesheet" href="src/print.css" media="print">
 </head>
-<body>
-<a class="skip" href="#view">Skip to content</a>
-<header class="topnav">
-  <a class="brand" href="#/" aria-label="Umbra home">
-    <span class="mark" aria-hidden="true"><span></span></span><span class="word">Umbra</span>
-  </a>
-  <nav aria-label="Main">
-    <a href="#/" data-nav="home">Cities</a>
-    <a href="#/block" data-nav="block">Your block</a>
-    <a href="#/plans" data-nav="plans">Saved plans</a>
-    <a href="#/import" data-nav="import">Import</a>
-    <a href="#/method" data-nav="method">Method</a>
-    <a href="#/settings" data-nav="settings">Settings</a>
-  </nav>
-</header>
-<main id="view" tabindex="-1"></main>
-<noscript><p class="state">Umbra runs entirely in your browser and needs JavaScript.</p></noscript>
-<script src="vendor/leaflet.js"></script>
+<body class="home">
+<a class="skip" href="#q">Skip to search</a>
+<div id="still" aria-hidden="true"></div>
+<main id="map" aria-label="Map"></main>
+<div id="glare" aria-hidden="true"></div>
+
+<form id="search" role="search" autocomplete="off">
+  <a class="mark" href="#/" aria-label="Umbra, start screen"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ffe14d"/><path d="M31 16A15 15 0 1 1 11 2c-3 9 5 20 20 14z" fill="#0b3b34" stroke="#ffe14d" stroke-width=".8"/></svg></a>
+  <div class="field">
+    <label for="q">Which street needs shade?</label>
+    <input id="q" type="text" inputmode="search" placeholder="Type a street name" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" spellcheck="false">
+  </div>
+  <label class="where"><span class="sr">City</span><select id="city"></select></label>
+  <button class="go" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+  <div id="hits" role="listbox" aria-label="Streets" hidden></div>
+</form>
+
+<div id="welcome"></div>
+<section id="flight" hidden aria-label="Guided flight"></section>
+
+<aside id="sheet" aria-label="Details" tabindex="-1" hidden>
+  <button id="grip" type="button" aria-label="Resize this sheet"></button>
+  <button id="shut" type="button" aria-label="Close this sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div id="body"></div>
+</aside>
+
+<div id="tools">
+  <div id="legend"></div>
+  <div class="btns">
+    <button type="button" id="layers" aria-haspopup="true" aria-expanded="false">Map shows <b>heat</b></button>
+    <button type="button" id="tilt" aria-pressed="true" aria-label="Tilt the map">3D</button>
+    <button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button>
+  </div>
+  <div id="layermenu" role="menu" hidden></div>
+</div>
+<nav id="row" aria-label="Project steps" hidden></nav>
+<p id="credits"></p>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="paper-out" aria-hidden="true"></div>
+<noscript><p class="nojs">Umbra runs in your browser and needs JavaScript.</p></noscript>
+<script src="vendor/maplibre-gl.js" defer></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
-/* Persistence. Saved plans, planting-site sets and user-uploaded cities live in
+/* Persistence. Projects, planting-site sets and user-uploaded cities live in
    IndexedDB (they can be large); settings live in localStorage. If IndexedDB is
    unavailable (private mode in some browsers) we fall back to memory and say so. */
-const DB = "umbra", VER = 1, STORES = ["plans", "sites", "cities"];
+const DB = "umbra", VER = 2, STORES = ["plans", "sites", "cities", "projects"];
 let dbp = null, memory = null;
 
 function open() {
@@ -44,3 +44,4 @@ const SKEY = "umbra.settings";
 export function loadSettings() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch { return {}; } }
 export function saveSettings(s) { localStorage.setItem(SKEY, JSON.stringify(s)); }
 export const flag = (k, v) => { if (v === undefined) return localStorage.getItem(`umbra.${k}`) === "1"; localStorage.setItem(`umbra.${k}`, v ? "1" : "0"); };
+export const lastCity = (id) => { try { if (id) localStorage.setItem("umbra.city", id); return localStorage.getItem("umbra.city"); } catch { return null; } };

@@ -1,0 +1,1377 @@
+{
+"source": "USDA NRCS, PLANTS Database characteristics (public domain), as archived by the Encyclopedia of Life, Zenodo 20646743",
+"note": "PLANTS describes its characteristics as approximations from field observation and the literature, not precise measurements.",
+"species": [
+{
+"id": "AMLA",
+"name": "Allegheny serviceberry",
+"sci": "Amelanchier laevis",
+"h20": 30.0,
+"hmax": 35.0,
+"water": "medium",
+"drought": "medium",
+"wet": "medium",
+"lime": "medium",
+"salt": "low",
+"shade": "high",
+"ph": [
+4.8,
+7.0
+],
+"rain": [
+34.0,
+60.0
+],
+"root": 30.0,
+"tmin": -38.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"atlanta",
+"philadelphia",
+"seattle"
+]
+},
+{
+"id": "TIAM",
+"name": "American basswood",
+"sci": "Tilia americana",
+"h20": 60.0,
+"hmax": 100.0,
+"water": "medium",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "high",
+"ph": [
+4.5,
+7.5
+],
+"rain": [
+21.0,
+80.0
+],
+"root": 30.0,
+"tmin": -46.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "ULAM",
+"name": "American elm",
+"sci": "Ulmus americana",
+"h20": 50.0,
+"hmax": 120.0,
+"water": "high",
+"drought": "medium",
+"wet": "low",
+"lime": "medium",
+"salt": "low",
+"shade": "medium",
+"ph": [
+5.0,
+8.0
+],
+"rain": [
+15.0,
+70.0
+],
+"root": 42.0,
+"tmin": -46.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "CACA18",
+"name": "American hornbeam",
+"sci": "Carpinus caroliniana",
+"h20": 18.0,
+"hmax": 30.0,
+"water": "medium",
+"drought": "low",
+"wet": "low",
+"lime": "low",
+"salt": "none",
+"shade": "high",
+"ph": [
+4.0,
+7.4
+],
+"rain": [
+23.0,
+80.0
+],
+"root": 20.0,
+"tmin": -34.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "PLOC",
+"name": "American sycamore",
+"sci": "Platanus occidentalis",
+"h20": 65.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "none",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.9,
+6.5
+],
+"rain": [
+30.0,
+80.0
+],
+"root": 30.0,
+"tmin": -34.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia",
+"seattle"
+]
+},
+{
+"id": "PLWR2",
+"name": "Arizona sycamore",
+"sci": "Platanus wrightii",
+"h20": 20.0,
+"hmax": 80.0,
+"water": "low",
+"drought": "high",
+"wet": "low",
+"lime": "medium",
+"salt": "none",
+"shade": "low",
+"ph": [
+5.8,
+7.5
+],
+"rain": [
+16.0,
+24.0
+],
+"root": 36.0,
+"tmin": -8.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"phoenix"
+]
+},
+{
+"id": "TADI2",
+"name": "Bald cypress",
+"sci": "Taxodium distichum",
+"h20": 45.0,
+"hmax": 130.0,
+"water": "high",
+"drought": "low",
+"wet": "high",
+"lime": "none",
+"salt": "high",
+"shade": "medium",
+"ph": [
+4.5,
+6.0
+],
+"rain": [
+40.0,
+65.0
+],
+"root": 40.0,
+"tmin": -18.0,
+"life": "long",
+"evergreen": false,
+"shape": "conical",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "ACMA3",
+"name": "Bigleaf maple",
+"sci": "Acer macrophyllum",
+"h20": 30.0,
+"hmax": 60.0,
+"water": "medium",
+"drought": "low",
+"wet": "medium",
+"lime": "low",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.8,
+7.2
+],
+"rain": [
+22.0,
+260.0
+],
+"root": 24.0,
+"tmin": -14.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "NYSY",
+"name": "Blackgum",
+"sci": "Nyssa sylvatica",
+"h20": 30.0,
+"hmax": 95.0,
+"water": "medium",
+"drought": "low",
+"wet": "low",
+"lime": "none",
+"salt": "medium",
+"shade": "high",
+"ph": [
+4.5,
+6.0
+],
+"rain": [
+40.0,
+60.0
+],
+"root": 30.0,
+"tmin": -18.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "QUMA2",
+"name": "Bur oak",
+"sci": "Quercus macrocarpa",
+"h20": 25.0,
+"hmax": 100.0,
+"water": "medium",
+"drought": "high",
+"wet": "none",
+"lime": "medium",
+"salt": "low",
+"shade": "medium",
+"ph": [
+4.5,
+7.5
+],
+"rain": [
+15.0,
+50.0
+],
+"root": 28.0,
+"tmin": -38.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"philadelphia"
+]
+},
+{
+"id": "ULCR",
+"name": "Cedar elm",
+"sci": "Ulmus crassifolia",
+"h20": 35.0,
+"hmax": 90.0,
+"water": "medium",
+"drought": "medium",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "medium",
+"ph": [
+5.0,
+8.1
+],
+"rain": [
+20.0,
+70.0
+],
+"root": 24.0,
+"tmin": -10.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston"
+]
+},
+{
+"id": "QUMU",
+"name": "Chinkapin oak",
+"sci": "Quercus muehlenbergii",
+"h20": 30.0,
+"hmax": 70.0,
+"water": "medium",
+"drought": "high",
+"wet": "none",
+"lime": "high",
+"salt": "none",
+"shade": "low",
+"ph": [
+5.0,
+8.0
+],
+"rain": [
+20.0,
+90.0
+],
+"root": 28.0,
+"tmin": -33.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "CEOC",
+"name": "Common hackberry",
+"sci": "Celtis occidentalis",
+"h20": 26.0,
+"hmax": 60.0,
+"water": "low",
+"drought": "high",
+"wet": "medium",
+"lime": "medium",
+"salt": "low",
+"shade": "high",
+"ph": [
+6.0,
+7.8
+],
+"rain": [
+14.0,
+60.0
+],
+"root": 36.0,
+"tmin": -47.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "OLTE",
+"name": "Desert ironwood",
+"sci": "Olneya tesota",
+"h20": 20.0,
+"hmax": 25.0,
+"water": "low",
+"drought": "high",
+"wet": "none",
+"lime": "high",
+"salt": "low",
+"shade": "low",
+"ph": [
+6.8,
+8.6
+],
+"rain": [
+3.0,
+20.0
+],
+"root": 12.0,
+"tmin": 22.0,
+"life": "long",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"phoenix"
+]
+},
+{
+"id": "CHLI2",
+"name": "Desert willow",
+"sci": "Chilopsis linearis",
+"h20": 15.0,
+"hmax": 25.0,
+"water": "low",
+"drought": "high",
+"wet": "low",
+"lime": "medium",
+"salt": "low",
+"shade": "medium",
+"ph": [
+6.6,
+10.0
+],
+"rain": [
+4.0,
+37.0
+],
+"root": 12.0,
+"tmin": -23.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"phoenix",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "PSME",
+"name": "Douglas-fir",
+"sci": "Pseudotsuga menziesii",
+"h20": 40.0,
+"hmax": 200.0,
+"water": "medium",
+"drought": "low",
+"wet": "low",
+"lime": "low",
+"salt": "low",
+"shade": "medium",
+"ph": [
+5.0,
+7.5
+],
+"rain": [
+18.0,
+100.0
+],
+"root": 26.0,
+"tmin": -33.0,
+"life": "long",
+"evergreen": true,
+"shape": "conical",
+"cities": [
+"austin",
+"phoenix",
+"houston",
+"philadelphia",
+"seattle"
+]
+},
+{
+"id": "CECA4",
+"name": "Eastern redbud",
+"sci": "Cercis canadensis",
+"h20": 25.0,
+"hmax": 30.0,
+"water": "low",
+"drought": "high",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "high",
+"ph": [
+5.0,
+7.9
+],
+"rain": [
+20.0,
+80.0
+],
+"root": 24.0,
+"tmin": -28.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "COFL2",
+"name": "Flowering dogwood",
+"sci": "Cornus florida",
+"h20": 20.0,
+"hmax": 30.0,
+"water": "low",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "high",
+"ph": [
+4.8,
+7.7
+],
+"rain": [
+28.0,
+80.0
+],
+"root": 18.0,
+"tmin": -28.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "GLTR",
+"name": "Honeylocust",
+"sci": "Gleditsia triacanthos",
+"h20": 35.0,
+"hmax": 70.0,
+"water": "medium",
+"drought": "high",
+"wet": "none",
+"lime": "medium",
+"salt": "medium",
+"shade": "low",
+"ph": [
+4.8,
+8.0
+],
+"rain": [
+20.0,
+70.0
+],
+"root": 48.0,
+"tmin": -36.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"phoenix",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "OSVI",
+"name": "Hophornbeam",
+"sci": "Ostrya virginiana",
+"h20": 20.0,
+"hmax": 45.0,
+"water": "low",
+"drought": "medium",
+"wet": "none",
+"lime": "medium",
+"salt": "none",
+"shade": "high",
+"ph": [
+4.2,
+7.6
+],
+"rain": [
+18.0,
+60.0
+],
+"root": 16.0,
+"tmin": -38.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "GYDI",
+"name": "Kentucky coffeetree",
+"sci": "Gymnocladus dioicus",
+"h20": 25.0,
+"hmax": 100.0,
+"water": "medium",
+"drought": "medium",
+"wet": "none",
+"lime": null,
+"salt": "medium",
+"shade": "low",
+"ph": [
+6.0,
+8.0
+],
+"rain": [
+null,
+null
+],
+"root": 36.0,
+"tmin": -32.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "QUVI",
+"name": "Live oak",
+"sci": "Quercus virginiana",
+"h20": 25.0,
+"hmax": 50.0,
+"water": "medium",
+"drought": "medium",
+"wet": "medium",
+"lime": "none",
+"salt": "low",
+"shade": "medium",
+"ph": [
+4.5,
+7.3
+],
+"rain": [
+32.0,
+70.0
+],
+"root": 40.0,
+"tmin": 7.0,
+"life": "long",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "PITA",
+"name": "Loblolly pine",
+"sci": "Pinus taeda",
+"h20": 50.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "medium",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.0,
+7.0
+],
+"rain": [
+35.0,
+65.0
+],
+"root": 35.0,
+"tmin": -8.0,
+"life": "moderate",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "CELAR",
+"name": "Netleaf hackberry",
+"sci": "Celtis laevigata var. reticulata",
+"h20": 8.0,
+"hmax": 20.0,
+"water": "low",
+"drought": "high",
+"wet": "none",
+"lime": "high",
+"salt": "low",
+"shade": "low",
+"ph": [
+5.9,
+8.3
+],
+"rain": [
+7.0,
+55.0
+],
+"root": 12.0,
+"tmin": -42.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"phoenix",
+"houston",
+"seattle"
+]
+},
+{
+"id": "QURU",
+"name": "Northern red oak",
+"sci": "Quercus rubra",
+"h20": 36.0,
+"hmax": 81.0,
+"water": "medium",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "medium",
+"shade": "medium",
+"ph": [
+4.3,
+7.3
+],
+"rain": [
+30.0,
+80.0
+],
+"root": 36.0,
+"tmin": -35.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "QUGA4",
+"name": "Oregon white oak",
+"sci": "Quercus garryana",
+"h20": 25.0,
+"hmax": 80.0,
+"water": "low",
+"drought": "high",
+"wet": "low",
+"lime": "none",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.8,
+6.7
+],
+"rain": [
+10.0,
+104.0
+],
+"root": 42.0,
+"tmin": -33.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "QULY",
+"name": "Overcup oak",
+"sci": "Quercus lyrata",
+"h20": 30.0,
+"hmax": 80.0,
+"water": "high",
+"drought": "none",
+"wet": "high",
+"lime": "low",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.5,
+7.5
+],
+"rain": [
+36.0,
+60.0
+],
+"root": 24.0,
+"tmin": -23.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "CONU4",
+"name": "Pacific dogwood",
+"sci": "Cornus nuttallii",
+"h20": 12.0,
+"hmax": 50.0,
+"water": "medium",
+"drought": "low",
+"wet": "low",
+"lime": "none",
+"salt": "none",
+"shade": "high",
+"ph": [
+4.9,
+7.3
+],
+"rain": [
+12.0,
+101.0
+],
+"root": 12.0,
+"tmin": -25.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "ARME",
+"name": "Pacific madrone",
+"sci": "Arbutus menziesii",
+"h20": 25.0,
+"hmax": 80.0,
+"water": "low",
+"drought": "high",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.5,
+7.4
+],
+"rain": [
+15.0,
+163.0
+],
+"root": 24.0,
+"tmin": 13.0,
+"life": "long",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "CAIL2",
+"name": "Pecan",
+"sci": "Carya illinoinensis",
+"h20": 35.0,
+"hmax": 120.0,
+"water": "high",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.5,
+7.5
+],
+"rain": [
+28.0,
+79.0
+],
+"root": 32.0,
+"tmin": -21.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "ACRU",
+"name": "Red maple",
+"sci": "Acer rubrum",
+"h20": 35.0,
+"hmax": 68.0,
+"water": "high",
+"drought": "medium",
+"wet": "medium",
+"lime": "high",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.7,
+7.3
+],
+"rain": [
+25.0,
+80.0
+],
+"root": 30.0,
+"tmin": -47.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "BENI",
+"name": "River birch",
+"sci": "Betula nigra",
+"h20": 35.0,
+"hmax": 70.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "none",
+"salt": "none",
+"shade": "low",
+"ph": [
+3.0,
+6.5
+],
+"rain": [
+30.0,
+80.0
+],
+"root": 20.0,
+"tmin": -31.0,
+"life": "short",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "QUSH",
+"name": "Shumard oak",
+"sci": "Quercus shumardii",
+"h20": 35.0,
+"hmax": 100.0,
+"water": "medium",
+"drought": "high",
+"wet": "low",
+"lime": "low",
+"salt": "none",
+"shade": "low",
+"ph": [
+5.0,
+7.6
+],
+"rain": [
+25.0,
+70.0
+],
+"root": 40.0,
+"tmin": -22.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "MAGR4",
+"name": "Southern magnolia",
+"sci": "Magnolia grandiflora",
+"h20": 40.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "medium",
+"shade": "high",
+"ph": [
+4.5,
+6.5
+],
+"rain": [
+35.0,
+60.0
+],
+"root": 42.0,
+"tmin": 7.0,
+"life": "long",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "ACSA3",
+"name": "Sugar maple",
+"sci": "Acer saccharum",
+"h20": 20.0,
+"hmax": 100.0,
+"water": "medium",
+"drought": "medium",
+"wet": "none",
+"lime": "medium",
+"salt": "none",
+"shade": "high",
+"ph": [
+3.7,
+7.9
+],
+"rain": [
+22.0,
+80.0
+],
+"root": 40.0,
+"tmin": -47.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "CELA",
+"name": "Sugarberry",
+"sci": "Celtis laevigata",
+"h20": 35.0,
+"hmax": 80.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "medium",
+"salt": "low",
+"shade": "high",
+"ph": [
+4.4,
+7.7
+],
+"rain": [
+20.0,
+80.0
+],
+"root": 24.0,
+"tmin": -21.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"phoenix",
+"houston",
+"atlanta",
+"seattle"
+]
+},
+{
+"id": "QUBI",
+"name": "Swamp white oak",
+"sci": "Quercus bicolor",
+"h20": 30.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "low",
+"salt": "none",
+"shade": "medium",
+"ph": [
+4.3,
+6.5
+],
+"rain": [
+36.0,
+48.0
+],
+"root": 40.0,
+"tmin": -28.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"philadelphia"
+]
+},
+{
+"id": "LIST2",
+"name": "Sweetgum",
+"sci": "Liquidambar styraciflua",
+"h20": 45.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "low",
+"wet": "low",
+"lime": "low",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.5,
+7.0
+],
+"rain": [
+40.0,
+60.0
+],
+"root": 36.0,
+"tmin": -21.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "LITU",
+"name": "Tuliptree",
+"sci": "Liriodendron tulipifera",
+"h20": 50.0,
+"hmax": 120.0,
+"water": "medium",
+"drought": "low",
+"wet": "none",
+"lime": "low",
+"salt": "low",
+"shade": "low",
+"ph": [
+4.5,
+6.5
+],
+"rain": [
+30.0,
+80.0
+],
+"root": 32.0,
+"tmin": -18.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "ACCI",
+"name": "Vine maple",
+"sci": "Acer circinatum",
+"h20": 15.0,
+"hmax": 20.0,
+"water": "medium",
+"drought": "low",
+"wet": "none",
+"lime": "none",
+"salt": "none",
+"shade": "high",
+"ph": [
+5.5,
+7.5
+],
+"rain": [
+24.0,
+80.0
+],
+"root": 24.0,
+"tmin": -13.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "QUNI",
+"name": "Water oak",
+"sci": "Quercus nigra",
+"h20": 30.0,
+"hmax": 90.0,
+"water": "high",
+"drought": "low",
+"wet": "medium",
+"lime": "none",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.8,
+7.3
+],
+"rain": [
+35.0,
+70.0
+],
+"root": 40.0,
+"tmin": -20.0,
+"life": "moderate",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+},
+{
+"id": "THPL",
+"name": "Western redcedar",
+"sci": "Thuja plicata",
+"h20": 40.0,
+"hmax": 150.0,
+"water": "medium",
+"drought": "low",
+"wet": "none",
+"lime": "medium",
+"salt": "none",
+"shade": "high",
+"ph": [
+5.1,
+7.1
+],
+"rain": [
+30.0,
+120.0
+],
+"root": 30.0,
+"tmin": -33.0,
+"life": "long",
+"evergreen": true,
+"shape": "conical",
+"cities": [
+"seattle"
+]
+},
+{
+"id": "QUPH",
+"name": "Willow oak",
+"sci": "Quercus phellos",
+"h20": 60.0,
+"hmax": 100.0,
+"water": "high",
+"drought": "none",
+"wet": "low",
+"lime": "none",
+"salt": "none",
+"shade": "low",
+"ph": [
+4.5,
+6.5
+],
+"rain": [
+40.0,
+70.0
+],
+"root": 12.0,
+"tmin": -23.0,
+"life": "long",
+"evergreen": false,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta",
+"philadelphia"
+]
+},
+{
+"id": "ILVO",
+"name": "Yaupon",
+"sci": "Ilex vomitoria",
+"h20": 20.0,
+"hmax": 25.0,
+"water": "low",
+"drought": "high",
+"wet": "none",
+"lime": "low",
+"salt": "medium",
+"shade": "medium",
+"ph": [
+4.5,
+7.0
+],
+"rain": [
+36.0,
+55.0
+],
+"root": 20.0,
+"tmin": 7.0,
+"life": "long",
+"evergreen": true,
+"shape": "round",
+"cities": [
+"austin",
+"houston",
+"atlanta"
+]
+}
+]
+}
