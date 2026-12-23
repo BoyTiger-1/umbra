@@ -32,17 +32,17 @@ export async function street() {
   if (isSt) {
     W = windowStats(L.prof, L.win); lines = stretch(L); area = { kind: "street", street: L.street.name, lines }; name = L.street.name;
     const mid = W.pts[W.pts.length >> 1]?.ll || L.prof.pts[0].ll, bg = blockAt(mid) || blockAt(L.prof.pts[0].ll); sub = [bg?.nb, cityName()].filter(Boolean).join(", ");
-    const rk = rankStreets(S.G), q = percentile(rk.sorted, W.heat ?? 0); compare = q >= 0.5 ? `hotter than <b>${Math.min(99, Math.round(q * 100))} in 100</b> streets in ${cityName()}` : `cooler than <b>${Math.min(99, Math.round((1 - q) * 100))} in 100</b> streets in ${cityName()}`;
+    const rk = rankStreets(S.G), q = percentile(rk.sorted, W.heat ?? 0); compare = q >= 0.5 ? `Hotter than <b>${Math.min(99, Math.round(q * 100))} in 100</b> streets` : `Cooler than <b>${Math.min(99, Math.round((1 - q) * 100))} in 100</b> streets`;
   } else {
     const f = F[L.i]; area = { kind: "blocks", ids: [f.id] }; name = label(f); sub = cityName(); W = { heat: f.heat, shade: f.canopy, pts: [] };
-    const q = percentile(Float64Array.from(F, (x) => x.heat).sort(), f.heat); compare = q >= 0.5 ? `hotter than <b>${Math.round(q * 100)} in 100</b> blocks here` : `cooler than <b>${Math.round((1 - q) * 100)} in 100</b> blocks here`;
+    const q = percentile(Float64Array.from(F, (x) => x.heat).sort(), f.heat); compare = q >= 0.5 ? `Hotter than <b>${Math.round(q * 100)} in 100</b> blocks` : `Cooler than <b>${Math.round((1 - q) * 100)} in 100</b> blocks`;
   }
   temp = temp && JSON.stringify(temp.area) === JSON.stringify(area) ? temp : P.newProject(S.cityId, area, name, { goal: null });
   const shares = P.areaShares(F, area), blocks = [...shares.keys()].map((i) => F[i]), pop = blocks.reduce((a, b) => a + b.pop, 0), w = (k) => blocks.reduce((a, b) => a + b[k] * b.pop, 0) / Math.max(1, pop), room = [...shares].reduce((a, [i, s]) => a + P.roomFor(F[i], s), 0);
   const most = Math.max(5, Math.min(200, room)); want = Math.min(want, most); const long = isSt && L.prof.length > L.win[1] - L.win[0] + 30;
   const body = openSheet(`
     <h1>${esc(name)}<small>${esc(sub)}</small></h1>
-    <div class="verdict"><div class="big ${W.heat > 0 ? "hot" : "cool"}">${W.heat == null ? "?" : deg(W.heat).replace("°F", "°")}</div><p>${W.heat == null ? "No clear satellite reading here." : `At midday in summer the ground here is ${compare}.`}</p></div>
+    <div class="verdict"><div class="big ${W.heat > 0 ? "hot" : "cool"}">${W.heat == null ? "?" : deg(W.heat).replace("°F", "°")}</div><p>${W.heat == null ? "No clear satellite reading here." : `against the ${cityName()} average, on the ground at summer midday. ${compare}.`}</p></div>
     ${isSt ? `<figure><div class="strip" id="strip"></div><figcaption id="cap"></figcaption></figure>${long ? `<div class="ctl"><label for="win">This street is ${miles(L.prof.length)} long. Slide to another stretch.</label><input type="range" id="win" min="0" max="${Math.round(L.prof.length - (L.win[1] - L.win[0]))}" step="20" value="${Math.round(L.win[0])}"></div>` : ""}` : ""}
     ${room > 4 ? `<div class="ctl"><label for="want"><span>What if you planted</span><span><b id="wn"></b> trees?</span></label><input type="range" id="want" min="5" max="${most}" value="${want}"><p class="say" id="cool" aria-live="polite"></p></div>
     <div class="acts"><button class="btn sun" id="start">Plan trees here</button><button class="btn" id="ask">Ask the city for shade</button></div>` : `<p class="note">The blocks around it already have the ${pct(S.city.goalNow)} tree cover the city aims for, so the plan would send trees elsewhere.</p><div class="acts"><a class="btn sun" href="#/${S.cityId}">See where shade is short</a></div>`}
@@ -70,7 +70,7 @@ export async function street() {
   const key = JSON.stringify([S.cityId, name, L.win]); if (street.last !== key || S.reframe) { street.last = key; S.reframe = false; frame(1700, { bearing: isSt ? along(lines) : -18 }); }
 }
 /* look along the street, so its length runs across the screen */
-function along(lines) { const l = lines[0], a = l[0], b = lines.at(-1).at(-1); let g = (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * 0.01745), b[1] - a[1]) * 180) / Math.PI - (phone() ? 0 : 68); while (g > 90) g -= 180; while (g < -90) g += 180; return Number.isFinite(g) ? g : -18; }
+function along(lines) { const l = lines[0], a = l[0], b = lines.at(-1).at(-1); let g = (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * 0.01745), b[1] - a[1]) * 180) / Math.PI - 68; while (g > 90) g -= 180; while (g < -90) g += 180; return Number.isFinite(g) ? g : -18; }
 
 /* ── the whole city ── */
 export async function city() {

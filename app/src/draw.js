@@ -46,7 +46,7 @@ export function streetStrip(pts, { w = 460, h = 170, plant = 0, grow = 0.6, stat
 /* twenty figures, each one in twenty of the people who live there */
 export function crowd(child, senior, pop) {
   const k = Math.round(child * 20), s = Math.round(senior * 20), who = Array.from({ length: 20 }, (_, i) => (i < k ? "k" : i < k + s ? "s" : "a"));
-  const one = (t) => (t === "k" ? `<svg viewBox="0 0 14 40"><circle cx="7" cy="19" r="4.4" fill="#ffe14d"/><path d="M2.5 40l1-10q0-5 3.5-5t3.5 5l1 10z" fill="#ffe14d"/></svg>` : t === "s" ? `<svg viewBox="0 0 19 40"><circle cx="8" cy="8" r="4.8" fill="#ffb27a"/><path d="M2.5 40V21q0-6.5 5-6.5t5 6.5V40H9V29H7v11z" fill="#ffb27a"/><path d="M16 40V24" stroke="#ffb27a" stroke-width="2" stroke-linecap="round"/></svg>` : `<svg viewBox="0 0 15 40"><circle cx="7.5" cy="7" r="4.8" fill="#8fc4ab"/><path d="M2 40V20q0-6.5 5.5-6.5T13 20v20H9V28H6v12z" fill="#8fc4ab"/></svg>`);
+  const one = (t) => (t === "k" ? `<svg preserveAspectRatio="xMidYMax meet" viewBox="0 0 14 40"><circle cx="7" cy="19" r="4.4" fill="#ffe14d"/><path d="M2.5 40l1-10q0-5 3.5-5t3.5 5l1 10z" fill="#ffe14d"/></svg>` : t === "s" ? `<svg preserveAspectRatio="xMidYMax meet" viewBox="0 0 19 40"><circle cx="8" cy="8" r="4.8" fill="#ffb27a"/><path d="M2.5 40V21q0-6.5 5-6.5t5 6.5V40H9V29H7v11z" fill="#ffb27a"/><path d="M16 40V24" stroke="#ffb27a" stroke-width="2" stroke-linecap="round"/></svg>` : `<svg preserveAspectRatio="xMidYMax meet" viewBox="0 0 15 40"><circle cx="7.5" cy="7" r="4.8" fill="#8fc4ab"/><path d="M2 40V20q0-6.5 5.5-6.5T13 20v20H9V28H6v12z" fill="#8fc4ab"/></svg>`);
   return `<div class="crowd" role="img" aria-label="Of ${fmt(pop)} people, ${Math.round(child * 100)}% are under 18 and ${Math.round(senior * 100)}% are 65 or older">${who.map(one).join("")}</div>`;
 }
 
@@ -89,7 +89,7 @@ export function ribbon(p, ev, cl, today) {
 }
 
 /* 25 years of shade for one plan, as a range */
-export function years(sched, { w = 460, h = 150, now = 0, ink = "#eef8e6", dim = "#b4d4c0", fill = "#c8ea52", mark = "#ffe14d" } = {}) {
+export function years(sched, { w = Math.min(460, (globalThis.innerWidth || 500) - 40), h = 150, now = 0, ink = "#eef8e6", dim = "#b4d4c0", fill = "#c8ea52", mark = "#ffe14d" } = {}) {
   const L = 8, B = 24, T = 20, mx = Math.max(sched.fullGrown, ...sched.curve.map((c) => c.hi)) || 1, X = (t) => L + (t / 25) * (w - L * 2), Y = (v) => h - B - (v / mx) * (h - B - T), p = (k) => sched.curve.map((c) => `${X(c.t).toFixed(1)},${Y(c[k]).toFixed(1)}`), c = sched.curve[now];
   return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Cooling delivered over 25 years, low to high"><path d="M${p("hi").join("L")}L${p("lo").reverse().join("L")}Z" fill="${fill}" opacity=".5"/><path d="M${p("hi").join("L")}" fill="none" stroke="${fill}" stroke-width="2.5"/><path d="M${p("lo").join("L")}" fill="none" stroke="${fill}" stroke-width="2.5"/>
     <path d="M${L} ${Y(sched.fullGrown)}H${w - L}" stroke="${ink}" stroke-dasharray="4 5" opacity=".7"/><text x="${L}" y="${Y(sched.fullGrown) - 6}" font-size="14.5" fill="${ink}">if every tree were full grown</text>
@@ -100,7 +100,7 @@ export function years(sched, { w = 460, h = 150, now = 0, ink = "#eef8e6", dim =
 export function paperMap(G, stops, { w = 720, h = 470, numbers = true, lines = null, area = null } = {}) {
   const pts = [...stops.flatMap((s) => s.trees.map((t) => t.ll)), ...(lines || []).flat(), ...(area || [])]; if (!pts.length) return "";
   const m = pts.map((p) => merc(...p)); let x0 = Math.min(...m.map((p) => p[0])), x1 = Math.max(...m.map((p) => p[0])), y0 = Math.min(...m.map((p) => p[1])), y1 = Math.max(...m.map((p) => p[1]));
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = Math.max((x1 - x0) / (w - 90), (y1 - y0) / (h - 90), 0.45); x0 = cx - (w / 2) * k; y1 = cy + (h / 2) * k;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = Math.max((x1 - x0) / (w - 90), (y1 - y0) / (h - 90), 0.6); x0 = cx - (w / 2) * k; y1 = cy + (h / 2) * k;
   const S = (ll) => { const [x, y] = merc(...ll); return [(x - x0) / k, (y1 - y) / k]; }, d = (l) => "M" + l.map((p) => S(p).map((v) => v.toFixed(1)).join(" ")).join("L"), hit = (l) => l.some((p) => { const q = S(p); return q[0] > -40 && q[0] < w + 40 && q[1] > -40 && q[1] < h + 40; });
   const R = G ? G.streets.flatMap((s) => s.lines.filter(hit).map((l) => ({ s, l }))) : [], names = new Set(), lab = [];
   for (const { s, l } of [...R].sort((a, b) => b.l.length - a.l.length)) { if (!s.name || names.has(s.name) || lab.length > 26) continue; let best = null, bl = 0; for (let i = 1; i < l.length; i++) { const a = S(l[i - 1]), b = S(l[i]), q = Math.hypot(b[0] - a[0], b[1] - a[1]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (q > bl && mid[0] > 40 && mid[0] < w - 40 && mid[1] > 20 && mid[1] < h - 20) { bl = q; best = [mid, a, b]; } } if (!best || bl < 26 || lab.some((z) => Math.hypot(z[0][0] - best[0][0], z[0][1] - best[0][1]) < 46)) continue; names.add(s.name); let an = (Math.atan2(best[2][1] - best[1][1], best[2][0] - best[1][0]) * 180) / Math.PI; if (an > 90 || an < -90) an += 180; lab.push([best[0], an, s.name]); }

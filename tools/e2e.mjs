@@ -1,214 +1,83 @@
-// End-to-end walk through every Umbra route and workflow. Needs the app on :5107.
-//   node tools/e2e.mjs            (from the project root)
-import { chromium } from "playwright";
-import fs from "node:fs";
-const E = process.env.CHROME;
-const BASE = "http://127.0.0.1:5107/";
-const OUT = new URL("../docs/", import.meta.url).pathname;
-const SHOTS = process.argv.includes("--shots");
-const b = await chromium.launch({ headless: true, executablePath: E });
-const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-const p = await ctx.newPage();
-const errs = [];
-p.on("pageerror", (e) => errs.push("pageerror: " + e.message));
-p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g/.test(m.text())) errs.push("console: " + m.text()); });
-let pass = 0, fail = 0;
-const ok = (cond, msg) => { if (cond) { pass++; console.log("  ok  ", msg); } else { fail++; console.log("  FAIL", msg); } };
-const shot = async (name) => { if (!SHOTS) return; await p.evaluate(() => document.getElementById("toasts")?.remove()); await p.waitForTimeout(450); await p.screenshot({ path: OUT + name }); };
-const text = (sel) => p.locator(sel).first().innerText();
-
-console.log("home");
-await p.goto(BASE, { waitUntil: "networkidle" });
-await p.waitForSelector("#stage", { timeout: 15000 });
-await p.waitForTimeout(600);
-ok(await p.evaluate(() => { const c = document.getElementById("stage"), d = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[0] + d[1] + d[2] > 30; }), "hero draws the Landsat pixels");
-ok((await text(".s-hero h1")).includes("°F"), "hero headline from measured data");
-for (let i = 0; i < 5; i++) await p.click("#iPlant");
-ok(/\d\.\d to \d\.\d°F/.test(await text("#iCool")), "planting shows a modelled cooling range");
-ok((await text("#iTrees")) === "200", "trees counted");
-await p.waitForTimeout(700);
-await shot("1-home.png");
-ok((await p.locator(".citytable tbody tr[data-href^='#/city/']").count()) === 6, "six precomputed cities listed");
-
-console.log("workspace + tour");
-await p.click("#sample");
-await p.waitForSelector(".tip", { timeout: 10000 });
-ok(await p.locator(".tip").isVisible(), "first-visit walkthrough appears");
-await shot("tour.png");
-await p.click(".tip [data-t=skip]");
-ok((await p.locator(".tip").count()) === 0, "walkthrough dismisses");
-ok(/[0-9]/.test(await text("#pdeg")), "headline relief rendered");
-ok((await text("#opt")).includes("%"), "optimality shown");
-ok((await p.locator("#plan li button").count()) >= 5, "ranked plan listed");
-ok((await text(".badge.ok")).includes("r = 0.94"), "Austin validation badge");
-await p.evaluate(() => { const r = document.getElementById("budget"); r.value = 620; r.dispatchEvent(new Event("input")); });
-await p.waitForTimeout(300);
-ok(p.url().includes("b="), "budget is reflected in the URL");
-const b1 = await text("#budgetOut");
-await p.click(".layers button[data-layer=holc]"); await p.waitForTimeout(200);
-ok((await text("#legend")).includes("HOLC"), "redlining layer legend");
-await p.click(".layers button[data-layer=plan]");
-await p.click("#plan li button");
-await p.waitForSelector("#card:not([hidden])");
-ok((await text("#card")).includes("Block group"), "detail card opens from ranked list");
-await shot("2-workspace-card.png");
-await p.click("#card [data-a=ex]"); await p.waitForTimeout(250);
-ok((await text("#siteChip")).includes("1"), "manual exclusion recorded");
-ok(p.url().includes("ex="), "exclusion encoded in share URL");
-
-console.log("save plan A");
-await p.click("#save");
-await p.fill("#saveName", "Equity-first, 36k trees");
-await p.click("#saveDlg button[value=ok]");
-await p.waitForFunction(() => location.hash.includes("plan="));
-ok(true, "plan saved and URL now references it");
-
-console.log("save plan B (equity off)");
-await p.goto(BASE + "#/city/austin?b=20000&l=0", { waitUntil: "networkidle" });
-await p.waitForSelector("#pdeg");
-await p.click("#save"); await p.fill("#saveName", "Heat only, 20k trees"); await p.click("#saveDlg button[value=ok]");
-await p.waitForFunction(() => location.hash.includes("plan="));
-
-console.log("plans + compare");
-await p.goto(BASE + "#/plans", { waitUntil: "networkidle" });
-await p.waitForSelector(".plancard");
-ok((await p.locator(".plancard").count()) >= 2, "saved plans listed");
-await p.waitForTimeout(600);
-await shot("4-plans.png");
-const picks = p.locator("[data-pick]");
-await picks.nth(1).check(); await picks.nth(0).check();
-await p.click("#cmp");
-await p.waitForSelector(".tbl.cmp");
-ok((await p.locator(".diffmap svg").count()) === 1, "difference map drawn");
-ok((await text(".tbl.cmp")).includes("Trees to most vulnerable quarter"), "comparison table");
-await shot("5-compare.png");
-
-console.log("report + PDF");
-await p.goto(BASE + "#/plans", { waitUntil: "networkidle" });
-await p.locator(".plancard", { hasText: "Equity-first" }).locator("a", { hasText: "Report" }).first().click();
-await p.waitForSelector(".doc h1");
-ok((await text(".doc h1")).startsWith("Where to plant"), "report renders");
-ok((await p.locator(".doc .tbl.dense tbody tr").count()) >= 10, "priority table in report");
-ok((await text(".doc")).includes("Planting schedule") && (await p.locator(".doc svg.sched").count()) === 1, "report includes the planting schedule");
-await shot("6-report.png");
-await p.emulateMedia({ media: "print" });
-await p.pdf({ path: OUT + "sample-council-report.pdf", format: "Letter", printBackground: true });
-await p.emulateMedia({ media: "screen" });
-ok(fs.statSync(OUT + "sample-council-report.pdf").size > 30000, "PDF generated");
-
-console.log("import planting sites");
-await p.goto(BASE + "#/import?tab=sites&city=austin", { waitUntil: "networkidle" });
-await p.click("#sample");
-await p.waitForSelector("#useIt");
-ok((await text("#result")).includes("400 sites"), "sample sites parsed");
-await shot("7-import-sites.png");
-await p.click("#useIt");
-await p.waitForFunction(() => location.hash.includes("sites="));
-await p.waitForSelector("#siteChip .chip");
-ok((await text("#siteChip")).includes("Planting sites"), "site limits active in workspace");
-const csvDl = p.waitForEvent("download"); await p.click("#csv"); const dl = await csvDl;
-const csvPath = "/private/tmp/umbra-e2e.csv"; await dl.saveAs(csvPath);
-ok(fs.readFileSync(csvPath, "utf8").split("\n")[0].startsWith("rank,geoid"), "CSV export");
-
-console.log("bad upload");
-await p.goto(BASE + "#/import?tab=sites&city=austin", { waitUntil: "networkidle" });
-await p.setInputFiles("#file", { name: "junk.csv", mimeType: "text/csv", buffer: Buffer.from("foo,bar\n1,2\n") });
-await p.waitForSelector("#result .state.error");
-ok(true, "bad file shows an error");
-
-console.log("import a whole city");
-const at = JSON.parse(fs.readFileSync(new URL("../app/data/cities/atlanta.json", import.meta.url)));
-const fc = { type: "FeatureCollection", features: at.features.slice(0, 60).map((f) => ({ type: "Feature", geometry: f.geometry,
-  properties: { GEOID: f.id, name: f.nb || "", population: f.pop, tree_canopy_pct: +(100 * f.canopy).toFixed(1), surface_temp_f: +(112 + f.heat).toFixed(1), poverty_rate: f.pov } })) };
-await p.goto(BASE + "#/import?tab=city", { waitUntil: "networkidle" });
-await p.setInputFiles("#file", { name: "midtown-test.geojson", mimeType: "application/geo+json", buffer: Buffer.from(JSON.stringify(fc)) });
-await p.waitForSelector("#check");
-await p.click("#check");
-await p.waitForSelector("#saveCity");
-ok((await text("#prev")).includes("looked absolute"), "absolute temperatures detected and converted");
-await shot("8-import-city.png");
-await p.click("#saveCity");
-await p.waitForSelector("#pdeg");
-ok((await text(".cityhead")).includes("Your uploaded data"), "uploaded city opens in workspace");
-
-console.log("settings");
-await p.goto(BASE + "#/settings", { waitUntil: "networkidle" });
-await p.fill("input[name=COST_PER_TREE]", "500");
-await p.click("#sf button[type=submit]");
-await p.goto(BASE + "#/city/phoenix", { waitUntil: "networkidle" });
-await p.waitForSelector("#moneyOut");
-ok((await text("#moneyOut")).includes("$500 per tree"), "cost setting applied");
-await p.goto(BASE + "#/settings", { waitUntil: "networkidle" }); await p.click("#reset");
-
-console.log("method + errors + other cities");
-await p.goto(BASE + "#/method", { waitUntil: "networkidle" });
-await p.waitForSelector("#validation table");
-ok((await text("#validation")).includes("0.94"), "method page shows validation");
-const before = errs.length;
-await p.goto(BASE + "#/city/nowhere", { waitUntil: "networkidle" });
-await p.waitForSelector(".state.error");
-errs.splice(before, errs.length - before, ...errs.slice(before).filter((e) => !/404/.test(e)));  // that 404 is the point of this check
-ok(true, "unknown city shows error state");
-for (const c of ["phoenix", "houston", "atlanta", "philadelphia", "seattle"]) {
-  await p.goto(BASE + `#/city/${c}?b=30000`, { waitUntil: "networkidle" });
-  await p.waitForSelector("#plan li button", { timeout: 15000 });
-  ok(/\d/.test(await text("#pdeg")), `${c} plans`);
+// Walks every flow in a real browser, served from a sub-path like GitHub Pages.
+//   node e2e.mjs [first|project|areas|data|looks]   one group, or all of them in turn
+import { launch } from "./browser.mjs"; import http from "node:http"; import { readFile } from "node:fs/promises"; import { readFileSync, writeFileSync, mkdtempSync } from "node:fs"; import { join, extname } from "node:path"; import { tmpdir } from "node:os";
+const ROOT = new URL("../app/", import.meta.url).pathname, TYPE = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp", ".gz": "application/gzip" };
+const srv = http.createServer(async (q, r) => { const u = decodeURIComponent(q.url.split("?")[0]); if (!u.startsWith("/umbra/")) return r.writeHead(404).end(); const f = join(ROOT, u.slice(7) || "index.html"); if (!f.startsWith(ROOT)) return r.writeHead(403).end(); try { const b = await readFile(f); r.writeHead(200, { "content-type": TYPE[extname(f)] || "application/octet-stream" }).end(b); } catch { r.writeHead(404).end(); } });
+await new Promise((r) => srv.listen(0, "127.0.0.1", r)); const BASE = `http://127.0.0.1:${srv.address().port}/umbra/`, TMP = mkdtempSync(join(tmpdir(), "umbra-"));
+let pass = 0, fail = 0; const ok = (c, m, x = "") => { if (c) pass++; else { fail++; console.log("  FAIL", m, x); } }, errs = [];
+const browser = await launch(), only = process.argv[2];
+async function open(w = 1440, h = 900, hash = "", opt = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, hasTouch: w < 700, ...opt }), p = await ctx.newPage();
+  await p.addInitScript(() => { window.print = () => { window.printed = document.querySelector("#paper-out").innerText; }; });
+  p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text() + " " + m.location().url)); p.on("response", (r) => r.status() >= 400 && errs.push(`${r.status()} ${r.url()}`));
+  await p.goto(BASE + hash); await p.waitForFunction("window.ready", null, { timeout: 30000 }); await p.evaluate(async () => { const a = await import("./src/app.js"); window.A = a; await a.S.ready; }); return p;
 }
-await p.goto(BASE + "#/city/atlanta?b=30000&layer=holc", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
-await shot("3-atlanta-redlining.png");
+const T = (p, s = "#body") => p.locator(s).first().innerText(), h1 = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.querySelector("#body h1")?.innerText || ""), re.source, { timeout: 12000 }).then(() => true, () => false);
+const go = (p, h) => p.evaluate((x) => { location.hash = x; }, h), proj = (p) => p.evaluate(() => structuredClone(A.S.proj)), nap = (p, ms) => p.waitForTimeout(ms);
+const grab = async (p, sel) => { const [d] = await Promise.all([p.waitForEvent("download"), p.click(sel)]); return { name: d.suggestedFilename(), text: readFileSync(await d.path(), "utf8") }; };
+const find = async (p, t) => { await p.fill("#q", t); await p.waitForSelector(".hit"); await p.keyboard.press("Enter"); };
+async function street(p, t = "anken") { await find(p, t); await p.waitForSelector("#start"); }
 
-console.log("multi-year schedule");
-await p.goto(BASE + "#/city/austin?b=20000&l=2", { waitUntil: "networkidle" });
-await p.waitForSelector("#sched svg");
-ok((await text("#schedTxt")).includes("trees a year"), "schedule panel explains the programme");
-await p.evaluate(() => { const y = document.getElementById("years"); y.value = 8; y.dispatchEvent(new Event("input")); });
-await p.waitForTimeout(300);
-ok(p.url().includes("y=8"), "years are kept in the share link");
-await p.uncheck("#replant"); await p.waitForTimeout(300);
-ok((await text("#schedTxt")).includes("still standing"), "without replanting, survivors are reported");
-ok(p.url().includes("rp=0"), "replant setting kept in the link");
-await p.evaluate(() => document.getElementById("schedPanel").scrollIntoView());
-await shot("10-schedule.png");
-
-console.log("your block");
-await p.goto(BASE + "#/block/austin", { waitUntil: "networkidle" });
-await p.waitForSelector(".bp-quick button");
-await shot("11-block-start.png");
-await p.locator(".bp-quick button").first().click();
-await p.waitForSelector(".bp-big");
-ok(/[+−]\d+\.\d°F/.test(await text(".bp-big")), "block shows its heat");
-ok(/#\/block\/austin\/\d{12}/.test(p.url()), "block link is shareable");
-const letter = await p.inputValue("#letter");
-ok(/block group \d{12}/.test(letter) && letter.includes("Sources:"), "council letter has the GEOID and sources");
-await shot("12-block-result.png");
-await p.goto(BASE + "#/block/seattle/" + (await p.evaluate(async () => (await (await fetch("data/cities/seattle.json")).json()).features[5].id)), { waitUntil: "networkidle" });
-await p.waitForSelector(".bp-big");
-ok((await text(".bp-lede")).includes("Seattle"), "deep link opens a Seattle block");
-await p.click(".bp-map path:nth-child(40)");
-ok(/#\/block\/seattle\/\d{12}/.test(p.url()), "clicking the map picks a block");
-
-console.log("method + settings visuals");
-await p.goto(BASE + "#/method", { waitUntil: "networkidle" });
-await p.waitForSelector("#scatter svg rect");
-ok((await p.locator("#scatter svg rect").count()) > 500, "method scatter draws every block group");
-await shot("13-method.png");
-await p.goto(BASE + "#/settings", { waitUntil: "networkidle" });
-await p.waitForSelector("#stChart path");
-await p.fill("input[name=COOL_CEIL]", "3"); await p.waitForTimeout(200);
-ok((await text("#stCap")).includes("person-°F"), "settings preview responds");
-await p.click("#reset");
-
-console.log("mobile");
-const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-m.on("pageerror", (e) => errs.push("mobile pageerror: " + e.message));
-await m.addInitScript(() => localStorage.setItem("umbra.toured", "1"));
-await m.goto(BASE + "#/city/austin", { waitUntil: "networkidle" });
-await m.waitForSelector("#pdeg");
-const ov = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-ok(ov <= 2, `no horizontal overflow on phone (${ov}px)`);
-if (SHOTS) await m.screenshot({ path: OUT + "9-mobile.png" });
-
-console.log(`\n${pass} passed, ${fail} failed`);
-if (errs.length) { console.log("ERRORS:\n" + errs.join("\n")); }
-await b.close();
-process.exit(fail || errs.length ? 1 : 0);
+const G = {
+  async first() {
+    const t0 = Date.now(), p = await open(); ok(Date.now() - t0 < 12000, "ready quickly", Date.now() - t0); await p.waitForSelector(".chip >> nth=2");
+    ok((await p.locator("#welcome .chip").count()) === 3, "two streets to try and the flight"); ok(await p.evaluate(() => document.fonts.check("400 18px 'Alegreya Sans'") && document.fonts.check("italic 500 18px 'Alegreya'")), "fonts load from a sub-path");
+    await p.keyboard.press("/"); ok(await p.evaluate(() => document.activeElement.id === "q"), "slash focuses the search"); await p.keyboard.type("congres ave"); await p.waitForSelector(".hit"); ok(/Congress/.test(await T(p, "#hits")), "a typing slip still finds Congress");
+    await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowDown"); ok((await p.locator('.hit[aria-selected="true"]').count()) === 1, "arrow keys choose one hit"); await p.keyboard.press("Escape"); ok(await p.locator("#hits").isHidden(), "escape closes the list");
+    await p.fill("#q", "zzqqxx"); ok(/No street like/.test(await T(p, "#hits")), "kind message for no match"); await p.fill("#q", "1204 Anken"); ok(/house numbers/.test(await T(p, "#hits")), "house numbers are explained");
+    await street(p); const s = await T(p); ok(/Hotter than \d+ in 100/.test(s) && /°/.test(s), "heat in plain words"); ok(/live in the/.test(s) && /poverty/.test(s), "who lives there"); ok((await p.locator("#strip svg").count()) === 1, "the street is drawn");
+    const c0 = await T(p, "#cool"); await p.evaluate(() => { const r = document.querySelector("#want"); r.value = 100; r.dispatchEvent(new Event("input", { bubbles: true })); }); ok((await T(p, "#cool")) !== c0 && /\d to \d/.test(await T(p, "#cool")), "slider changes a range, never one number");
+    await p.click("#layers"); ok((await p.locator('#layermenu [role="menuitemradio"]').count()) >= 5, "layers to pick from"); await p.click('[data-l="history"]'); ok(/hazardous/.test(await T(p, "#legend")), "1930s legend"); await p.click("#tilt"); await nap(p, 1100); ok(await p.evaluate(() => A.S.map.map.getPitch() < 1), "tilt button flattens the map");
+    await p.click("#shut"); ok(await h1(p, /Austin/), "closing a street goes to its city"); ok(await p.waitForFunction(() => document.querySelectorAll("#hot .hit").length === 6).then(() => 1, () => 0), "six streets to start with");
+    for (const id of ["phoenix", "houston", "atlanta", "philadelphia", "seattle"]) { await p.selectOption("#city", id); ok(await h1(p, new RegExp(id[0].toUpperCase() + id.slice(1))), `${id} opens`); await p.evaluate(() => A.S.ready); const f = await p.waitForSelector("#hot .hit", { timeout: 9000 }).catch(() => null); ok(f, `${id} has streets`); if (f) { await f.click(); ok(await p.waitForSelector("#strip svg", { timeout: 9000 }).then(() => 1, () => 0), `${id} street sheet`); } }
+    await go(p, "/"); await p.waitForSelector("#fly"); await p.click("#fly"); await p.waitForSelector("#fx"); ok(/Austin on a clear summer day/.test(await T(p, "#say")), "flight starts"); await p.click('[data-b="1"]'); ok(/132°F/.test(await T(p, "#say")) && /120°F/.test(await T(p, "#say")), "flight states the measured day"); await p.click('[data-b="3"]'); ok(/model's estimate/.test(await T(p, "#say")), "flight labels the model"); await p.click("#fp"); ok((await T(p, "#fp")) === "Play", "flight pauses"); await p.keyboard.press("Escape"); await nap(p, 800); ok(await p.evaluate(() => document.activeElement.id === "q" && !document.body.classList.contains("flying")), "flight ends at the search");
+    await p.context().close();
+  },
+  async project() {
+    const p = await open(); await street(p); await p.click("#start"); ok(await h1(p, /Where can trees go/), "project starts at the area"); await p.click("text=Next: how many trees"); ok(await h1(p, /How will you spend/), "plan step"); ok((await p.locator(".opt[data-o]").count()) === 3, "three plans side by side");
+    await p.fill("#nn", "40"); await p.press("#nn", "Tab"); await p.waitForFunction(() => A.S.proj.options[0].trees === 40); ok(/(3[6-9]|40) trees/.test(await T(p, "#opts")), "typed budget is planned"); const r = await p.evaluate(() => { const x = A.result(A.S.proj, A.S.proj.options[0]); return [x.g.trees, x.optimality, x.cool]; }); ok(r[0] <= 40 && r[0] >= 36 && r[1] > 0.9 && r[2][0] <= r[2][1], "within budget and near the bound", r);
+    await p.evaluate(() => { const y = document.querySelector("#yr"); y.value = 25; y.dispatchEvent(new Event("input", { bubbles: true })); }); ok(/still standing in year 25/.test(await T(p, "#opts")), "survival over the years"); await p.click("#vary"); await nap(p, 500); ok((await p.locator(".opt[data-o]").count()) === 4, "a fourth plan to compare"); await p.keyboard.press("Meta+z"); await nap(p, 500); ok((await p.locator(".opt[data-o]").count()) === 3, "undo takes it back");
+    await p.click('[data-o="a"]'); await p.click("#use"); ok(await h1(p, /Which trees/), "choosing leads to trees"); let q = await proj(p); const n = q.stops.flatMap((s) => s.trees).length; ok(n + (q.short || 0) === r[0] && n >= 30, "every tree has a place or is called short", [n, q.short]); ok((await p.locator(".lineup button").count()) >= 25, "kinds drawn to scale"); await p.locator(".lineup button").nth(3).click(); ok(/Where it fails/.test(await T(p, "#one")) && /Drought/.test(await T(p, "#one")), "each kind shows water and where it fails");
+    const m0 = await p.locator("#mix li").count(); await p.click("#tog"); await nap(p, 300); ok((await p.locator("#mix li").count()) !== m0, "mix changes"); await p.click("text=Next: set the dates"); ok(await h1(p, /Three years of care/), "dates"); const ics = await grab(p, "#ics"); ok(/\.ics$/.test(ics.name) && /BEGIN:VCALENDAR/.test(ics.text) && (ics.text.match(/BEGIN:VEVENT/g) || []).length >= 6, "calendar file"); ok(ics.text.split("\r\n").every((l) => Buffer.byteLength(l) <= 75), "calendar lines are folded");
+    await p.fill("#d", "2027-07-10"); await p.press("#d", "Tab"); await p.waitForSelector("#fix"); ok(/outside the good months/.test(await T(p)), "warns about July"); await p.click("#fix"); await nap(p, 300); await p.click("text=Next: the crew list"); ok(await p.waitForSelector(".stop", { timeout: 9000 }).then(() => 1, () => 0), "crew list"); ok((await p.locator(".stopmark").count()) === (await p.locator(".stop").count()), "numbered stops on the map match the list");
+    await p.locator("[data-n]").first().fill("Gate code at the office"); await p.locator("[data-n]").first().press("Tab"); await p.click("text=Print this day's sheet"); await nap(p, 200); const w = await p.evaluate(() => window.printed); ok(/Gate code/.test(w) && /gallons/.test(w), "crew sheet prints with notes and water"); const k0 = (await proj(p)).stops.length; await p.locator("[data-x]").first().click(); await nap(p, 250); ok((await proj(p)).stops.length === k0 - 1, "a stop can be removed"); await p.click(".toast button"); await nap(p, 400); ok((await proj(p)).stops.length === k0, "and brought back");
+    const id = q.id; for (const [d, re] of [["case", /trees for Anken Dr[\s\S]*What we ask for[\s\S]*Sources/], ["petition", /needs shade[\s\S]*Signature/], ["letter", /Dear Council Member[\s\S]*Sincerely/], ["full", /Upper bound[\s\S]*Method/]]) { await go(p, `/p/${id}/case/${d}`); await p.waitForFunction((x) => document.querySelector(`[data-d="${x}"]`)?.getAttribute("aria-selected") === "true", d); ok(re.test(await T(p, "#paper")), `${d} paper`); }
+    await go(p, `/p/${id}/case/case`); await p.waitForFunction(() => document.querySelector('[data-k="group"]')); await p.fill('[data-k="group"]', "Riverside Tree Group"); await p.locator('[data-k="group"]').blur(); await nap(p, 300); await p.click("#print"); await nap(p, 200); ok(/Riverside Tree Group/.test(await p.evaluate(() => window.printed)), "your words are saved and printed");
+    await go(p, `/p/${id}/care`); await h1(p, /Did you plant/); await p.fill("#cd", "2025-01-10"); await p.press("#cd", "Tab"); const pls = await p.locator("[data-pl]").count(); for (let i = 0; i < pls; i++) { await p.locator("[data-pl]").first().click(); await nap(p, 250); } q = await proj(p); ok(q.stops.every((s) => s.trees.every((t) => t.planted === "2025-01-10")), "planting is recorded with its date");
+    await p.fill("#cd", "2026-01-10"); await p.press("#cd", "Tab"); for (let i = 0, c = await p.locator("[data-ok]").count(); i < c; i++) { await p.locator("[data-ok]").nth(i).click(); await nap(p, 200); } await p.locator("[data-j]").nth(0).click(); await nap(p, 200); await p.locator("[data-j]").nth(0).click(); await nap(p, 300); ok(/tree-years|Your check-ups point to/.test(await T(p)), "survival is learned from check-ups"); const L = await p.evaluate(() => A.learned(A.S.proj)); ok(L.deaths === 1 && L.checked === n, "one death counted", JSON.stringify(L)); ok(L.ready && (await p.evaluate(() => A.result(A.S.proj, A.option(A.S.proj)).usedOwn)), "the plan now uses this project's survival");
+    const csv = await grab(p, "#csv"); ok(csv.text.split("\n").length === n + 1 && /dead/.test(csv.text), "tree list downloads"); await go(p, `/p/${id}/plan`); await h1(p, /How will you/); await p.fill("#nn", "99"); await p.press("#nn", "Tab"); await nap(p, 200); ok((await proj(p)).options[0].trees === 40, "a planted plan is locked");
+    await go(p, "/"); await p.waitForSelector(".chip.dark"); ok(/Anken Dr trees/.test(await T(p, ".chip.dark")), "start screen offers the project and its next date"); await p.reload(); await p.waitForFunction("window.ready"); await p.waitForSelector(".chip.dark"); await p.click(".chip.dark"); ok(await p.waitForFunction(() => document.body.classList.contains("has-row")).then(() => 1, () => 0), "everything survives a reload"); await p.context().close();
+  },
+  async areas() {
+    const p = await open(); await street(p); await p.click("#start"); await h1(p, /Where can/); await p.click('[data-a="draw"]'); await nap(p, 1100); for (const [x, y] of [[300, 300], [620, 300], [620, 560], [300, 560]]) await p.mouse.click(x, y); await nap(p, 200); ok((await T(p, "#n")) === "4", "four corners"); await p.click("#back"); ok((await T(p, "#n")) === "3", "a corner can be undone"); await p.click("#done"); await h1(p, /Where can/); let q = await proj(p); ok(q.area.kind === "poly" && q.area.ring.length === 3, "drawn shape becomes the area");
+    await p.click('[data-a="blocks"]'); await nap(p, 1100); const n0 = +(await T(p, "#n")); await p.mouse.click(500, 420); await nap(p, 200); ok(Math.abs(+(await T(p, "#n")) - n0) === 1, "tapping a block adds or removes it"); if (await p.locator("#done").isDisabled()) await p.mouse.click(500, 420); await p.click("#done"); await h1(p, /Where can/); ok((await proj(p)).area.kind === "blocks", "blocks become the area");
+    const f = join(TMP, "spots.csv"), ids = (await proj(p)).area.ids; writeFileSync(f, `geoid,max_trees,exclude\n${ids[0]},5,\n`); await p.setInputFiles("#file", f); await p.waitForFunction(() => A.S.proj.siteSet); ok(true, "a planting-spot file is used");
+    await go(p, "/austin"); await h1(p, /Austin/); await p.click("#all"); ok(await h1(p, /How will you/), "whole-city plan opens"); q = await p.evaluate(() => { const r = A.result(A.S.proj, A.S.proj.options[0]); return [r.g.trees, r.optimality, r.g.blocksFunded]; }); ok(q[0] > 19000 && q[0] <= 20000 && q[1] > 0.999, "20,000 trees at the proven best", q); ok(await p.evaluate(() => A.S.layer === "plan"), "the map shows the plan"); const c = await grab(p, "#csv").catch(async () => { await p.click("#proof summary"); return grab(p, "#csv"); }); ok(c.text.split("\n").length === q[2] + 1, "block CSV has every funded block", c.text.split("\n").length); await p.click("#use"); ok(await h1(p, /Which trees/), "city trees"); q = await proj(p); ok(q.stops.length > 50, "city plan has stops", q.stops.length); await go(p, `/p/${q.id}/crew`); await p.waitForSelector("#nx"); await p.click("#nx"); await nap(p, 400); ok(/Day 2 of/.test(await T(p)), "crew days page"); await p.context().close();
+    const m = await open(390, 844); await m.click("#q"); await street(m); await m.click("#ask"); ok(await m.waitForFunction(() => /needs shade/.test(document.querySelector("#paper")?.innerText || ""), null, { timeout: 12000 }).then(() => 1, () => 0), "phone: ask the city makes a petition in one tap"); const a = await m.locator("#sheet").boundingBox(); await m.focus("#grip"); await m.keyboard.press("ArrowUp"); await nap(m, 500); ok((await m.locator("#sheet").boundingBox()).height > a.height + 40, "phone: the sheet grows"); await m.context().close();
+  },
+  async data() {
+    const p = await open(1440, 900, "", { permissions: ["clipboard-read", "clipboard-write"] }); await street(p); await p.click("#start"); await h1(p, /Where can/); await p.evaluate(() => A.choose("a")); const id = (await proj(p)).id;
+    await go(p, "/projects"); await h1(p, /Your projects/); await p.click(`[data-share="${id}"]`); await nap(p, 300); const link = await p.evaluate(() => navigator.clipboard.readText()); ok(link.includes("#/open/") && link.length < 7600, "share link", link.length); const file = await grab(p, "#exp"); ok(JSON.parse(file.text).projects.length === 1, "export");
+    await p.click(`[data-copy="${id}"]`); await nap(p, 500); ok((await p.locator(".grove").count()) === 2, "duplicate"); await p.click(`[data-del="${id}"]`); await nap(p, 500); ok((await p.locator(".grove").count()) === 1, "delete"); await p.click(".toast button"); await nap(p, 500); ok((await p.locator(".grove").count()) === 2, "undo delete");
+    const o = await open(1440, 900, link.slice(link.indexOf("#"))); await o.waitForFunction(() => A.S.proj, null, { timeout: 12000 }); q2 = await proj(o); ok(q2.name === "Anken Dr trees" && q2.stops.length > 0 && q2.choice === "a", "link opens the same project elsewhere"); const f = join(TMP, "p.json"); writeFileSync(f, file.text); await go(o, "/projects"); await h1(o, /Your projects/); await o.setInputFiles("#pf", f); await nap(o, 700); ok((await o.locator(".grove").count()) >= 1, "file opens"); writeFileSync(f, "{oops"); await o.setInputFiles("#pf", f); await nap(o, 300); ok(/doesn't hold an Umbra project/.test(await T(o, "#toasts")), "bad file gets a kind answer"); await o.context().close();
+    for (const [h, re] of [["/city/phoenix?b=5000&l=1", /How will you/], ["/method", /How Umbra works/], ["/plans", /projects/i], ["/import", /own city/], ["/open/garbage", null], ["/nowhere", null], ["/p/none/plan", /projects/i], ["/austin/block/484530023152", /./]]) { await go(p, h); await nap(p, 900); if (re) ok(await h1(p, re), `link ${h}`); else ok(await p.evaluate(() => document.body.classList.contains("home")), `link ${h} lands on the start`); }
+    await go(p, "/settings"); await h1(p, /Costs/); await p.evaluate(() => { const r = document.querySelector("#fCOST_PER_TREE"); r.value = 700; r.dispatchEvent(new Event("input", { bubbles: true })); r.dispatchEvent(new Event("change", { bubbles: true })); }); ok(/\$28k/.test(await T(p, "#piccap")), "tree cost changes the total"); await p.click("#reset"); await nap(p, 200); ok(/\$14k/.test(await T(p, "#piccap")), "defaults come back");
+    await go(p, "/about"); await h1(p, /How Umbra/); await p.click('[data-c="seattle"]'); await nap(p, 900); ok(/Seattle/.test(await T(p, "#slope")), "method chart by city");
+    await go(p, "/own"); await h1(p, /own city/); const tpl = await grab(p, "#tpl"), g = join(TMP, "city.geojson"); writeFileSync(g, tpl.text); await p.setInputFiles("#gf", g); await p.waitForSelector("#save"); await p.fill("#cname", "Testville"); await p.click("#save"); ok(await h1(p, /Testville/), "own city opens"); await p.locator("#hot .hit").first().click(); await p.waitForSelector("#start"); await p.click("#start"); await h1(p, /Where can/); await go(p, (await p.evaluate(() => location.hash.slice(1).replace("area", "plan")))); ok(await h1(p, /How will you/), "own city can plan"); await p.click("#use"); ok(await h1(p, /Which trees/), "own city keeps going"); await go(p, "/own"); await h1(p, /own city/); await p.click("[data-rm]"); await nap(p, 1200); ok(!(await p.locator("#city option", { hasText: "Testville" }).count()), "own city can be removed"); await p.context().close();
+  },
+  async looks() {
+    const clash = () => { // text over text inside the interface, text cut off, small type, wide pages
+      const out = [], vis = (e) => { const s = getComputedStyle(e); return s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05 && s.clipPath === "none"; }, R = [], sheet = document.querySelector("#sheet").getBoundingClientRect();
+      if (document.documentElement.scrollWidth > innerWidth) out.push("page scrolls sideways");
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || (e.closest("#welcome") && document.body.classList.contains("finding")) || e.closest("#map,svg,script,style,noscript,select,#paper-out,.sr,.skip,#toasts,option,.paper") || !vis(e) || e.closest("[hidden]") || !e.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(n); for (const b of g.getClientRects()) { if (b.width < 2 || b.bottom < 0 || b.top > innerHeight) continue; const body = e.closest("#body"); if (body) { const s = body.getBoundingClientRect(); if (b.bottom < s.top + 4 || b.top > s.bottom - 4) continue; if (b.right > s.right + 1 && !e.closest(".scroll")) out.push(`cut off: ${n.data.trim().slice(0, 30)}`); } else if (sheet.width && b.left > sheet.left && b.right < sheet.right && b.top > sheet.top && b.bottom < sheet.bottom && !e.closest("#shut,#row")) continue; if (parseFloat(getComputedStyle(e).fontSize) < 14 && !e.closest("#credits")) out.push(`small type: ${n.data.trim().slice(0, 30)}`); R.push([b, n.data.trim().slice(0, 24), !!body]); } }
+      for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const [a, s, x] = R[i], [b, t, y] = R[j]; if (x !== y) continue; const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ox > 3 && oy > Math.min(a.height, b.height) * 0.45) out.push(`"${s}" over "${t}"`); } return [...new Set(out)]; };
+    await Promise.all([[1200, 750], [1440, 900], [1920, 1080], [390, 844], [360, 740]].map(async ([w, h]) => { const p = await open(w, h); await p.waitForSelector(".chip >> nth=1"); await nap(p, 600); const chk = async (n) => { const c = await p.evaluate(clash); ok(!c.length, `${w}x${h} ${n}`, c.slice(0, 4).join(" | ")); }; await chk("start"); await p.fill("#q", "main"); await nap(p, 200); await chk("search"); await p.keyboard.press("Escape"); await go(p, "/austin"); await h1(p, /Austin/); await nap(p, 700); await chk("city"); await street(p); await nap(p, 700); await chk("street"); await p.evaluate(() => { document.querySelector("#body").scrollTop = 500; }); await chk("street, lower"); await p.evaluate(() => document.querySelector("#start").click()); await h1(p, /Where can/); await nap(p, 700); await chk("area"); const id = (await proj(p)).id; await p.evaluate(() => A.choose("a"));
+      for (const s of ["plan", "trees", "dates", "crew", "case", "care"]) { await go(p, `/p/${id}/${s}`); await nap(p, 900); await chk(s); await p.evaluate(() => { document.querySelector("#body").scrollTop = 520; }); await nap(p, 60); await chk(`${s}, lower`); } for (const s of ["projects", "about", "settings", "own"]) { await go(p, `/${s}`); await nap(p, 700); await chk(s); } await p.context().close(); }));
+    const p = await open(1440, 900, "", { reducedMotion: "reduce" }); await p.waitForSelector("#fly"); await p.click("#fly"); await p.waitForSelector("#fp"); ok((await T(p, "#fp")) === "Next", "reduced motion: the flight waits for you"); await p.keyboard.press("Escape"); await nap(p, 400);
+    await street(p); for (let i = 0, s = new Set(); i < 40; i++) { await p.keyboard.press("Tab"); s.add(await p.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim().slice(0, 20))); if (i === 39) ok(["want", "start", "ask", "share"].every((k) => s.has(k)), "keyboard reaches the sheet's controls", [...s].join(",")); }
+    const names = await p.evaluate(() => [...document.querySelectorAll("button,a,input,select")].filter((e) => e.checkVisibility() && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.title)).map((e) => e.outerHTML.slice(0, 80))); ok(!names.length, "every control has a name", names.join(" ")); await p.context().close();
+    const nogl = await browser.newContext({ viewport: { width: 1440, height: 900 } }), x = await nogl.newPage(); await x.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; }); await x.goto(BASE); await x.waitForFunction("window.ready", null, { timeout: 20000 }); await nap(x, 1500); await x.fill("#q", "anken"); await x.waitForSelector(".hit"); await x.keyboard.press("Enter"); ok(await x.waitForSelector("#strip svg", { timeout: 9000 }).then(() => 1, () => 0), "works without WebGL"); await nogl.close();
+  },
+};
+let q2; for (const [k, f] of Object.entries(G)) if (!only || only === k) { const t = Date.now(), a = pass; try { await f(); } catch (e) { fail++; console.log("  FAIL", k, "stopped:", e.message.split("\n").slice(0, 3).join(" "), e.stack.match(/e2e\.mjs:\d+:\d+/)?.[0]); } console.log(`${k}: ${pass - a} passed, ${((Date.now() - t) / 1000).toFixed(0)} s`); }
+const real = errs.filter((e) => !/net::ERR_ABORTED/.test(e)); ok(!real.length, "no page errors", [...new Set(real)].slice(0, 5).join(" | ")); await browser.close(); srv.close(); console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

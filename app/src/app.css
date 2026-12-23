@@ -59,6 +59,7 @@ body:not(.home) .go{width:46px;height:46px}body:not(.home) .go svg{width:22px}
 .hit b{display:block;font-size:20px;font-weight:700;line-height:1.15}.hit span{color:var(--dim);font-size:16px}.hit em{font-style:normal;font-weight:700;font-size:19px;white-space:nowrap}
 
 #welcome{position:fixed;z-index:20;left:50%;top:calc(31vh + 112px);transform:translateX(-50%);width:min(860px,calc(100vw - 40px));display:flex;gap:12px;flex-wrap:wrap;transition:opacity .3s}
+body.finding #welcome{opacity:0;pointer-events:none}
 body:not(.home) #welcome{opacity:0;pointer-events:none;visibility:hidden}
 .chip{display:flex;align-items:center;gap:12px;background:#fff6e2;color:var(--ink);padding:10px 20px 10px 12px;border-radius:26px 8px 26px 8px;min-height:54px;text-align:left;text-decoration:none;box-shadow:0 12px 26px -8px rgba(60,8,20,.45);transition:transform .25s var(--out)}
 .chip:hover{transform:translateY(-3px)}
@@ -98,7 +99,7 @@ hr{border:0;border-top:1px solid var(--line)}
 figure figcaption{font-size:16px;line-height:1.35;color:var(--dim);margin-top:8px}
 .strip{display:block;width:100%;border-radius:20px 6px 20px 6px;overflow:hidden;touch-action:pan-y}
 .strip svg{display:block;width:100%;height:auto}
-.crowd{display:flex;align-items:flex-end;gap:5px;height:52px}.crowd svg{height:100%;width:auto;flex:none}
+.crowd{display:flex;align-items:flex-end;gap:5px;height:52px}.crowd svg{height:100%;flex:1 1 0;min-width:0}
 
 input[type=range]{appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:7px 3px 7px 3px;background:linear-gradient(90deg,var(--lime) var(--v,50%),var(--deep) var(--v,50%))}
@@ -167,7 +168,7 @@ body.flying #search,body.flying #welcome,body.flying #tools,body.flying #row,bod
 .lede-row{display:flex;gap:14px;align-items:center}
 
 /* trees sheet */
-.lineup{display:flex;align-items:flex-end;gap:0;position:relative;min-width:max-content;padding-left:14px}
+.lineup{display:flex;align-items:flex-end;gap:0;position:relative;min-width:max-content;padding-left:54px}
 .lineup button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 4px 6px;border-radius:12px;font-size:16px;line-height:1.1;color:var(--dim);width:104px}.lineup button svg{overflow:visible}.lineup button span{min-height:36px;margin-top:8px;display:grid;place-items:center}.lineup button[aria-pressed=true]{color:var(--lime);font-weight:700}.lineup button.cur{background:rgba(6,43,39,.6)}
 .mix{display:grid;gap:10px}.mix li{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center}.mix b{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px}.step{width:44px;height:44px;border-radius:50%;background:var(--shade3);font-weight:800;font-size:24px;line-height:1}.step:hover{background:#25705e}.mix output{font-weight:800;font-size:22px;min-width:86px;text-align:center}
 .mixbar{display:flex;height:18px;border-radius:9px 3px 9px 3px;overflow:hidden;gap:2px}.mixbar i{display:block;transition:flex .4s var(--out)}
@@ -184,12 +185,14 @@ body.flying #search,body.flying #welcome,body.flying #tools,body.flying #row,bod
 @media (max-width:760px){
   :root{--row:calc(66px + env(safe-area-inset-bottom))}
   body{font-size:17px}
+  .acts .btn{flex:1 1 auto}
+  body.home #search{height:122px;flex-wrap:wrap;gap:2px 8px;padding:10px 12px 12px 14px}body.home #search .field{display:contents}body.home #search .field label{flex:1;font-size:18px;white-space:nowrap}body.home #search #q{order:3;flex:1;width:auto;min-width:0;height:50px;padding:0 0 0 6px;font-size:25px}body.home #search .where{order:2}body.home #search .go{order:4}body.home #search .mark{order:0}body.home #search .field label{order:1}
   #search{top:17vh;height:76px;padding:0 8px 0 12px;gap:8px;border-radius:38px 10px 38px 10px;width:calc(100vw - 24px)}#search .mark{width:42px;height:42px}#q{font-size:23px}#search .field label{font-size:16px}.where select{height:42px;font-size:16px;max-width:92px;padding:0 26px 0 12px;background-position:right 9px center}.go{width:50px;height:50px}.go svg{width:23px}
   body:not(.home) #search{left:12px;top:max(10px,env(safe-area-inset-top));width:calc(100vw - 24px);height:58px}body:not(.home) #q{font-size:19px}body:not(.home) .where select{height:40px;font-size:16px;max-width:92px;padding:0 26px 0 12px;background-position:right 9px center}body:not(.home) .go{width:42px;height:42px}body:not(.home) #search .mark{width:36px;height:36px}
-  #welcome{top:calc(17vh + 88px);width:calc(100vw - 24px);gap:8px}.chip{padding:8px 16px 8px 10px;min-height:52px;flex:1 1 100%}
+  #welcome{top:calc(17vh + 134px);width:calc(100vw - 24px);gap:8px}.chip{padding:8px 16px 8px 10px;min-height:52px;flex:1 1 100%}
   #sheet,body.has-row #sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sh,56dvh);border-radius:34px 34px 0 0;animation-name:rise;transition:height .4s var(--out);box-shadow:0 -20px 60px -10px rgba(50,6,20,.6)}
   body.has-row #sheet{bottom:var(--row);max-height:calc(100dvh - var(--row) - 78px)}#sheet{max-height:calc(100dvh - 78px)}
-  #sheet::before{right:0;left:0;width:auto;top:-70px;height:90px;background:var(--cast) center/cover;opacity:.35}
+  #sheet::before{right:0;left:0;width:auto;top:-70px;height:90px;background:var(--cast) center/cover;opacity:.35;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
   @keyframes rise{from{transform:translateY(100%)}}
   #sheet.drag{transition:none}
   #grip{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:140px;height:34px;z-index:2;touch-action:none}#grip::before{content:"";position:absolute;left:44px;right:44px;top:11px;height:6px;border-radius:3px;background:var(--dim)}

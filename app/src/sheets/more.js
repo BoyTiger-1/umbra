@@ -1,5 +1,5 @@
 /* Saved projects, how it works, costs and assumptions, and bringing your own city. */
-import { S, go, openSheet, pad, keepUndo, undoLast, option, fillCities, clean } from "../app.js";
+import { S, go, openSheet, pad, keepUndo, undoLast, option, fillCities, clean, phone } from "../app.js";
 import * as P from "../core/project.js";
 import * as C from "../core/care.js";
 import * as M from "../model.js";
@@ -79,7 +79,7 @@ export async function about() {
     <div class="acts"><a class="btn" href="#/settings">Change the assumptions</a></div>`, { wide: true });
   pad(); S.map?.home(1200);
   const draw = async () => {
-    const c = await loadCity(sc), F = c.features, b = M.empiricalSlope(F), W = 620, H = 330, L = 14, B = 34, T = 14, X = (x) => L + (W - 2 * L) * Math.min(1, x / 0.8), Y = (h) => T + (H - T - B) * (1 - (Math.max(-15, Math.min(15, h)) + 15) / 30), mx = F.reduce((a, f) => a + f.canopy, 0) / F.length, my = F.reduce((a, f) => a + f.heat, 0) / F.length, y0 = my - b * mx; if (!$("#scatter")) return;
+    const c = await loadCity(sc), F = c.features, b = M.empiricalSlope(F), W = phone() ? 360 : 620, H = phone() ? 260 : 330, L = 14, B = 34, T = 14, X = (x) => L + (W - 2 * L) * Math.min(1, x / 0.8), Y = (h) => T + (H - T - B) * (1 - (Math.max(-15, Math.min(15, h)) + 15) / 30), mx = F.reduce((a, f) => a + f.canopy, 0) / F.length, my = F.reduce((a, f) => a + f.heat, 0) / F.length, y0 = my - b * mx; if (!$("#scatter")) return;
     const big = F.length > 900 ? 0.8 : 1;
     $("#scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Every block in ${esc(c.city)}: more tree cover goes with cooler ground"><defs><linearGradient id="skyg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffdca0"/><stop offset="1" stop-color="#fdf3d2"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#skyg)"/>
       ${[...F].sort((a, z) => a.canopy - z.canopy).map((f) => { const x = X(f.canopy), y = Y(f.heat), r = (2.4 + f.canopy * 11) * big; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${f.canopy > 0.3 ? "#2f8450" : heatCSS(f.heat)}" fill-opacity="${f.canopy > 0.3 ? 0.5 : 0.8}"/>${f.canopy > 0.3 ? `<circle cx="${(x - r * 0.25).toFixed(1)}" cy="${(y - r * 0.3).toFixed(1)}" r="${(r * 0.55).toFixed(1)}" fill="#5fa95a" fill-opacity=".55"/>` : ""}`; }).join("")}
@@ -111,10 +111,10 @@ export async function settings() {
   const paint = () => {
     for (const [k, , u] of FIELDS) $(`#o${k}`).textContent = u === "$" ? `$${fmt(cur[k])}` : `${cur[k]}${u}`;
     const ft = 2 * Math.sqrt(cur.CROWN_SQFT / Math.PI), k = 4.6, w = ft * k, s = w / 0.62 / 1.04, W = 460, base = 214, cx = 292;
-    $("#pic").innerHTML = `<svg viewBox="0 0 ${W} 250" role="img" aria-label="A crown ${Math.round(ft)} feet across beside a house and a person"><defs><linearGradient id="st" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffd98f"/><stop offset="1" stop-color="#fff0cf"/></linearGradient></defs><rect width="${W}" height="250" fill="url(#st)"/><circle cx="408" cy="42" r="22" fill="#fff6d8"/>
+    $("#pic").innerHTML = `<svg viewBox="0 0 ${W} 260" role="img" aria-label="A crown ${Math.round(ft)} feet across beside a house and a person"><defs><linearGradient id="st" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffd98f"/><stop offset="1" stop-color="#fff0cf"/></linearGradient></defs><rect width="${W}" height="250" fill="url(#st)"/><circle cx="408" cy="42" r="22" fill="#fff6d8"/>
       <g><path d="M22 ${base}v-46h104v46z" fill="#fff6e6"/><path d="M12 ${base - 44}l62-38 62 38z" fill="#c9553a"/><path d="M62 ${base}v-31h18v31z" fill="#7a3040"/><path d="M34 ${base - 34}h16v14H34zM96 ${base - 34}h16v14H96z" fill="#8cc3cc"/></g>
-      <ellipse cx="${cx + 14}" cy="${base + 10}" rx="${(w / 2) * 1.05}" ry="9" fill="#5a1430" opacity=".28"/><rect y="${base}" width="${W}" height="36" fill="#ee8748"/><ellipse cx="${cx + 14}" cy="${base + 10}" rx="${(w / 2) * 1.05}" ry="9" fill="#5a1430" opacity=".28"/>
-      ${treeSVG(cx, base + 4, Math.min(s, 205), "new", 3)}<g fill="#2b0f1c"><circle cx="170" cy="${base - 21}" r="4"/><path d="M165 ${base + 3}v-14q0-6 5-6t5 6v14z"/></g><path d="M${cx - w / 2} ${base + 24}h${w}" stroke="#fff6e2" stroke-width="3"/><text x="${cx}" y="${base + 20}" text-anchor="middle" font-size="16" font-weight="700" fill="#2b0f1c">${Math.round(ft)} ft</text></svg>`;
+      <ellipse cx="${cx + 14}" cy="${base + 10}" rx="${(w / 2) * 1.05}" ry="9" fill="#5a1430" opacity=".28"/><rect y="${base}" width="${W}" height="50" fill="#ee8748"/><ellipse cx="${cx + 14}" cy="${base + 10}" rx="${(w / 2) * 1.05}" ry="9" fill="#5a1430" opacity=".28"/>
+      ${treeSVG(cx, base + 4, Math.min(s, 205), "new", 3)}<g fill="#2b0f1c"><circle cx="170" cy="${base - 21}" r="4"/><path d="M165 ${base + 3}v-14q0-6 5-6t5 6v14z"/></g><path d="M${cx - w / 2} ${base + 24}h${w}" stroke="#fff6e2" stroke-width="3"/><text x="${cx}" y="${base + 42}" text-anchor="middle" font-size="16" font-weight="700" fill="#2b0f1c">${Math.round(ft)} ft</text></svg>`;
     $("#piccap").innerHTML = `Forty trees like this cost <b>${money(40 * cur.COST_PER_TREE)}</b> and would one day shade about <b>${(40 * cur.CROWN_SQFT / 43560).toFixed(1)} acres</b>.`;
   };
   paint(); $("#sf").oninput = (e) => { if (!e.target.name) return; cur[e.target.name] = +e.target.value; paint(); };

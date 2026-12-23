@@ -56,7 +56,7 @@ export function stepFor(blocks, trees) {
     const s = c / per(1, f); if (s > st) continue; const err = Math.max(...blocks.map((b) => { const x = per(s, b); return Math.abs(Math.max(1, Math.round(x)) - x) / x; }));
     if (!best || err < best[0] - 0.02) best = [err, s]; if (err < 0.06) return s;
   }
-  return best && best[0] < 0.3 ? best[1] : st;
+  return best && best[0] < 0.6 ? best[1] : st;
 }
 
 export function goalOf(city, p) { return p.goal ?? city.meta?.goal ?? city.goal ?? 0.4; }

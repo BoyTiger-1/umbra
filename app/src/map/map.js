@@ -144,11 +144,13 @@ export async function createMap(el, start) {
   api.setPad = (p) => { api.pad = { top: 0, bottom: 0, left: 0, right: 0, ...p }; };
   api.fly = (o, ms = 1600) => new Promise((r) => {
     const opt = { padding: api.pad, ...o }; if (calm() || !ms) { map.jumpTo(opt); return r(); }
-    let ok = false; const end = () => { if (!ok) { ok = true; r(); } }; map.once("moveend", end); setTimeout(end, ms + 400); map[o.straight ? "easeTo" : "flyTo"]({ ...opt, duration: ms, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), essential: true });
+    map.stop(); let ok = false; const end = () => { if (!ok) { ok = true; r(); } }; map.once("moveend", end); setTimeout(end, ms + 400); map[o.straight ? "easeTo" : "flyTo"]({ ...opt, duration: ms, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), essential: true });
   });
   api.fit = (b, { ms = 1500, pitch = map.getPitch(), bearing = map.getBearing(), maxZoom = 16.4, room = 60 } = {}) => {
-    const p = api.pad, cam = map.cameraForBounds(b, { padding: { top: p.top + room, bottom: p.bottom + room, left: p.left + room, right: p.right + room }, maxZoom, bearing });
-    return cam ? api.fly({ center: cam.center, zoom: cam.zoom, pitch, bearing, padding: { top: 0, bottom: 0, left: 0, right: 0 } }, ms) : Promise.resolve();
+    // own arithmetic, so a tilted camera still centres on the open part of the window
+    const p = api.pad, [x0, y0] = merc(...b[0]), [x1, y1] = merc(...b[1]), t = (bearing * Math.PI) / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)), w = x1 - x0, h = y1 - y0;
+    const W = Math.max(60, el.clientWidth - p.left - p.right - 2 * room), H = Math.max(60, el.clientHeight - p.top - p.bottom - 2 * room), px = Math.min(W / Math.max(1, w * c + h * s), H / Math.max(1, (w * s + h * c) * Math.max(0.6, Math.cos((pitch * Math.PI) / 180))));
+    return api.fly({ center: unmerc((x0 + x1) / 2, (y0 + y1) / 2), zoom: Math.max(9.2, Math.min(maxZoom, Math.log2((px * EARTH) / 512))), pitch, bearing }, ms);
   };
   api.home = (ms = 1500) => { const F = api.city.features; let b = [Infinity, Infinity, -Infinity, -Infinity]; for (const f of F) { b[0] = Math.min(b[0], f.c[0]); b[1] = Math.min(b[1], f.c[1]); b[2] = Math.max(b[2], f.c[0]); b[3] = Math.max(b[3], f.c[1]); } return api.fit([[b[0], b[1]], [b[2], b[3]]], { ms, pitch: 0, bearing: 0, room: 30 }); };
   api.click = null; api.move = null;

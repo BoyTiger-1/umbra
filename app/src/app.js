@@ -84,7 +84,7 @@ export async function route() {
     if (!a.length) return home();
     if (a[0] === "p") {
       const p = await store.get("projects", a[1]); if (stale()) return; if (!p) { toast("That project isn't saved in this browser."); return go("/projects"); }
-      await useCity(p.cityId); if (stale()) return; S.proj = p; localStorage.setItem("umbra.last", p.id); await sheet(a[2] || P.nextStep(p)); return;
+      await useCity(p.cityId); if (stale()) return; S.proj = p; localStorage.setItem("umbra.last", p.id); await sheet(a[2] || P.nextStep(p), a[3]); return;
     }
     if (a[0] === "open") { const p = await P.fromLink(a[1]).catch(() => null); if (!p) { toast("That link is damaged. Ask for it again."); return go("/"); } return adopt(p, "Opened a shared project. Changes stay in this browser."); }
     if (["projects", "about", "settings", "own"].includes(a[0])) { S.proj = null; await sheet(a[0], a[1]); return; }
@@ -108,7 +108,7 @@ function home() {
   clean(); show("heat"); S.map?.setPad({}); sheetFns.welcome?.();
   if (S.map && S.B && !document.body.classList.contains("flying")) S.map.fly({ center: S.B.c, ...homeCam() }, S.moved ? 1800 : 0); S.moved = true;
 }
-export function clean() { const m = S.map; if (!m) return; m.setStreet(null); m.setArea(null); m.setPlanned([]); m.setStops(null); m.setDraw(null); m.select(null); m.setPlan(null); S.onMap = pickPlace; m.map.getCanvas().style.cursor = ""; }
+export function clean() { const m = S.map; if (!m) return; m.setStreet(null); m.setArea(null); m.setPlanned([]); m.setStops(null); m.setDraw(null); m.select(null); m.setPlan(null); S.onMap = S.proj ? null : pickPlace; m.map.getCanvas().style.cursor = ""; }
 
 /* ── sheets ── */
 export async function sheet(name, arg) {
@@ -124,7 +124,7 @@ export function openSheet(html, { wide = false, tall = false } = {}) {
 }
 export function pad() {
   const sh = $("#sheet"); if (!S.map) return; const r = $("#row").hidden ? 0 : $("#row").offsetHeight;
-  S.map.setPad(sh.hidden ? { bottom: r } : phone() ? { top: 74, bottom: Math.min(innerHeight * 0.6, sh.offsetHeight + r) } : { right: parseFloat(getComputedStyle(sh).width) + 20, bottom: r + 10, top: 80 });
+  S.map.setPad(sh.hidden ? { bottom: r } : phone() ? { top: 120, bottom: Math.min(innerHeight * 0.7, sh.offsetHeight + r) } : { right: parseFloat(getComputedStyle(sh).width) + 20, bottom: r + 10, top: 80 });
 }
 export const fillRanges = (root) => root.querySelectorAll("input[type=range]").forEach((r) => { const f = () => r.style.setProperty("--v", `${(100 * (r.value - r.min)) / (r.max - r.min)}%`); f(); r.addEventListener("input", f); });
 
