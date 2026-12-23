@@ -1,43 +1,44 @@
-# Run Umbra locally
+# Run Umbra
 
-Static site, no build step, nothing to install for the app itself.
+A static site with no build step. Every path is relative, so `app/` works on GitHub Pages or any sub-path.
 
-    cd app
-    python3 -m http.server 5107 --bind 127.0.0.1
+    cd app && python3 -m http.server 5121 --bind 127.0.0.1
 
-Open http://localhost:5107
+Open http://localhost:5121. It needs a browser with WebGL2.
 
-## Routes (all state lives in the URL)
+## Routes
 
-- `#/` landing page: one real Austin block, plant trees, then the city and the plan
-- `#/city/austin?b=20000&l=2` workspace (b = budget in trees, l = equity weight, g = canopy goal, ex = excluded blocks, mu = committed trees, sites = an uploaded site file)
-- `#/city/atlanta?b=30000&l=2` then pick "1930s redlining" on the map for the HOLC gap
-- `#/block`, `#/block/austin/484530023152` resident view: address search (OpenStreetMap Nominatim), heat ranking, council letter
-- `#/city/austin?b=20000&l=2&y=5` add `y` (years, 1-10) and `rp=0` (don't replant losses) for the multi-year schedule
-- `#/plans` saved plans; tick two and press Compare
-- `#/compare/<idA>/<idB>`, `#/report/<id>` comparison and council report (Print saves a PDF)
-- `#/import` upload planting sites or a whole city; "try a sample file" loads 400 made-up sites
-- `#/method`, `#/method#validation`, `#/settings`
+- `#/` search and the flight
+- `#/austin` a whole city (also `phoenix`, `houston`, `atlanta`, `philadelphia`, `seattle`)
+- `#/austin/street/305`, `#/austin/block/<GEOID>` one street or block
+- `#/p/<id>/area`, then `plan`, `trees`, `dates`, `crew`, `case`, `care` the steps of a project
+- `#/p/<id>/case/petition`, `letter`, `full` the other papers
+- `#/projects` saved projects, `#/own` your own city, `#/about` method, `#/settings` costs
+- `#/open/<data>` a shared project. Plan links from the first version still open.
 
-Saved plans, uploads and settings stay in the browser (IndexedDB and localStorage). Settings has a wipe-all button. The three-step workspace walkthrough shows once on first visit, and Settings can show it again.
+Projects are kept in IndexedDB in the browser.
 
 ## Tests
 
-    cd app && node --test tests/
-    cd tools && npm install && node e2e.mjs            # server must be running
-    cd tools && node e2e.mjs --shots                    # also re-takes docs/ screenshots and the sample PDF
+    cd app && node --test tests/          # 35 tests: model, plans, dates, survival, files, links
+    cd tools && npm install && node e2e.mjs   # 234 browser checks
 
-## Rebuild the data (only if you change the pipeline)
+`e2e.mjs` starts its own server on a `/umbra/` sub-path. Run one part with `first`, `project`, `areas`, `data` or `looks`. The last checks for overlapping text and sideways scroll at 1200x750, 1440x900, 1920x1080, 390x844 and 360x740. Set `CHROME` if Chrome is not found.
 
-    cd genhacks
+    node tools/gallery.mjs    # re-takes every picture and sample PDF in docs/ (server must be on 5121)
+    node tools/still.mjs      # re-takes app/img/first.webp, shown while the map loads
+
+## Rebuild the data
+
     python3 -m venv .venv && .venv/bin/pip install rasterio shapely pyproj numpy requests
-    .venv/bin/python -W ignore pipeline/national.py austin      # or phoenix, houston, atlanta, philadelphia
-    .venv/bin/python -W ignore pipeline/national.py --index      # refresh app/data/cities/index.json
-    .venv/bin/python -W ignore pipeline/hero.py                  # landing-page block
-    .venv/bin/python -W ignore pipeline/validate_austin.py       # fetches Tree Equity Score live, writes the validation file
+    .venv/bin/python -W ignore pipeline/national.py austin     # blocks: people, heat, tree cover
+    .venv/bin/python -W ignore pipeline/national.py --index
+    .venv/bin/python -W ignore pipeline/ground.py austin       # street-level heat, trees, streets, water
+    .venv/bin/python pipeline/buildings.py austin              # building outlines near the opening view
+    .venv/bin/python pipeline/names.py seattle                 # fills missing neighbourhood names
+    python3 pipeline/climate.py > app/data/climate.json        # NOAA normals
+    python3 pipeline/species.py <unpacked USDA traits> > app/data/species.json
+    .venv/bin/python -W ignore pipeline/hero.py                # the block used in the flight
+    .venv/bin/python -W ignore pipeline/validate_austin.py     # check against Tree Equity Score
 
-Downloads cache in `pipeline/cache/` (gitignored). A new city is one entry in `CITIES` at the top of `national.py`.
-
-## Deploy
-
-The `app/` folder works as-is on GitHub Pages: every path is relative and there is no server code.
+Downloads are cached in `pipeline/cache/`, which git ignores. A new city is one entry in `CITIES` at the top of `national.py`.

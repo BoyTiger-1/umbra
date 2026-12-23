@@ -4,10 +4,10 @@
 
 **Project name:** Umbra
 
-**Tagline (≤200 chars):**
-Tell Umbra how many trees your city can afford. It picks the blocks where each one cools the most vulnerable people most, schedules it over years, and proves it's near-optimal. Six cities.
+**Tagline (200 characters or fewer):**
+Find the streets that need shade most, plan the trees, water them and check they lived. One map takes a tree crew or a neighbour from a hot street to a grown one, in six US cities.
 
-**Links:**
+**Links**
 - Code: https://github.com/BoyTiger-1/umbra
 - Live demo: https://boytiger-1.github.io/umbra/
 - Video: _(YouTube link, to be added)_
@@ -16,68 +16,69 @@ Tell Umbra how many trees your city can afford. It picks the blocks where each o
 
 ## Inspiration
 
-Heat kills more Americans than any other kind of weather, and it lands on the same neighborhoods again and again. When we pulled Landsat surface temperatures for Atlanta, the blocks graded "A" on the 1930s redlining maps ran 9.7°F cooler at midday than the blocks graded "D", with more than twice the tree canopy. Philadelphia showed 6.8°F, Austin 3.5°F.
+On July 18, 2023, the ground around Burton Drive in Austin averaged 132°F at midday. The city averaged 120°F. Less than half a mile away, trees cover 70% of Deerfield Drive, and the ground there usually runs about 10°F cooler.
 
-Trees are one of the few fixes that work block by block, and cities already spend money on them. Nobody we found gives a forestry office a straight answer to "we can plant 20,000 trees this year; where?" Tree Equity Score maps the gap beautifully but does not allocate a budget. So we built the allocator.
+Cities plant trees every year, but never enough for every street. Good maps already show where trees are missing. We wanted to help with what comes after the map: which street gets this year's trees, what goes in the ground, who waters it in July, and whether it is alive three years later.
 
 ## What it does
 
-Umbra opens on one real block in East Riverside, Austin: the 30 m pixels Landsat 9 measured at 12:02 pm on 18 July 2023, when that ground averaged 131.6°F against 119.8°F for the city. You click inside it to plant trees and watch the estimate of how much cooler the ground gets, shown as a range rather than one confident number. Scroll, and the same canvas pulls back to all 602 Austin block groups, then to the plan for 20,000 trees.
+Umbra opens on a map of a real city with one question: which street needs shade? Type a street and the map flies there. You see how hot its ground runs, how much shade it has, who lives beside it, and what a few trees might change.
 
-In the workspace you set a tree budget, an equity weight and a canopy goal. Umbra funds the block groups where each tree buys the most cooling for the people least able to escape heat. It scores the same budget spent the two ways cities usually do it, evenly or hottest-first, and beats them by 1.8× to 2.5× across the six cities at 20,000 trees. It also computes a hard upper bound that no plan can beat and shows how close it got: at least 99.99% in every city.
+From there, a row of trees along the bottom of the screen is the whole job:
 
-Trees are infrastructure, so Umbra plans them like infrastructure. Spread the budget over 1 to 10 years and it projects 25 years of relief as saplings grow and some die (street-tree survival of 94.9% to 96.5% a year, from a published meta-analysis), with or without replanting the losses. In Austin, 20,000 trees over five years deliver 16% to 57% of their full-grown relief by year 10, and without replanting only 7,800 to 10,500 trees are still standing at year 20. That makes the case for maintenance budgets in the same chart as the planting budget.
+- **Area:** one street, a shape you draw, chosen census blocks, or the whole city
+- **Plan:** three ways to spend the same trees, side by side, up to 25 years ahead
+- **Trees:** kinds native to the state, drawn to one scale, with water needs and where each fails
+- **Dates:** a calendar file with planting, watering and check-ups for three years
+- **Crew:** stops, notes and a printable map for each day
+- **Case:** a one-page case, a street petition or a letter, all with sources
+- **Care:** a check-up record for every tree, so the project learns its own survival rate
 
-Residents get their own door. "Your block" takes an address, your location or a click, shows how hot your block runs against the rest of the city (East Riverside's block is hotter than 601 of Austin's 602), what closing its canopy gap would take and do, where it sits in the city plan, and writes an editable letter to your council member with every number sourced.
-
-It is a full tool, not a demo page:
-- six precomputed cities (Austin, Phoenix, Houston, Atlanta, Philadelphia, Seattle; 7.6 million people) built from national open data, and a pipeline that does any US city
-- a multi-year planting schedule with growth, survival and replanting, in the workspace, the report and the CSV
-- a resident view with address search and a council letter you can copy, download, print or link
-- upload your own planting sites or no-plant zones (CSV or GeoJSON) and the plan respects them
-- upload a whole city of your own zones; columns are guessed and absolute temperatures converted
-- click any block to exclude it or commit trees to it, and the plan re-solves
-- save named plans in the browser, compare two side by side with a difference map, share as a link
-- export a ranked CSV with Census GEOIDs, and print a council-ready report to PDF
-- 1930s HOLC layer with the redlining heat gap computed live, a method page that plots every block group's canopy against its heat, live model settings, and a phone layout
+A resident can skip all of that and go straight from their street to a printed petition. Projects save in the browser and can be shared with a link. There is no account.
 
 ## How we built it
 
-The data pipeline is Python (rasterio, shapely, pyproj). For each city it pulls Census TIGERweb block groups, ACS 2023 tables from the Census summary files (the API now needs a key, so we stream the public files instead), Landsat 8/9 Collection 2 surface temperature through Planetary Computer's open STAC, ESA WorldCover 10 m tree cover, Mapping Inequality HOLC polygons and OpenStreetMap neighborhood names. Heat is each block's mean minus the city mean, per scene, then the median over up to four clear summer scenes.
+The app is plain JavaScript with no framework and no build step. MapLibre draws the map. A custom WebGL2 layer draws the trees, so each patch of trees a satellite saw stands up on the map and casts shade. The heat is painted from Landsat's 30-metre readings, and streets come from the Census Bureau.
 
-The app is plain JavaScript modules with no framework and no build step. The model is a concave cooling curve per block, a vulnerability weight, and a max-heap that greedily buys the canopy step with the most relief per tree. Because the objective is a sum of concave functions, the fractional relaxation is solvable exactly by sorting, which gives the upper bound. Plans live in IndexedDB, state lives in the URL, the map is Leaflet on a canvas with no tiles, the landing scene is a hand-drawn canvas over real pixels, and the report has a print stylesheet. Fonts are self-hosted. Every map in the app reuses the landing page's 30 m pixel lattice and thermal ramp. There are 21 unit tests and a 50-check Playwright run that walks every route.
+A Python pipeline builds each city from open data: Landsat ground temperature, ESA WorldCover tree cover, Census streets and people, OpenStreetMap buildings, 1930s redlining grades, USDA tree records and NOAA climate normals.
+
+The planner gives each tree to the place where it adds the most relief, counting people, degrees and need. Each extra tree in one place helps a little less, which lets us calculate a ceiling no plan can beat. For 20,000 trees, the plan reaches at least 99.99% of that ceiling in all six cities. Inside our model it gives 1.8 to 2.5 times the relief of the better of two common approaches, even share and hottest first.
+
+We have 35 unit tests and 234 browser checks. The browser checks go through every step and look for overlapping text at five screen sizes.
 
 ## Challenges we ran into
 
-Our first plan put the University of Texas campus at #1, "100% in poverty". The Census counts off-campus students on little income as poor. We now detect likely student housing (half in poverty, almost no children or seniors) and count poverty at a quarter there, and the block card says so.
+**Small honest numbers.** Fifty-two trees on one hot street cool the surrounding census blocks by about 0.1 to 0.4°F on average. That is less exciting than a big number, but it is what the model says, so the app shows it as a range and calls it an estimate.
 
-We needed to know whether our numbers were any good, so we checked Austin against American Forests' Tree Equity Score, which uses different inputs. Canopy agrees at r = 0.94 and heat at r = 0.91. They are not identical: our canopy reads about 5 points higher and our heat range is flatter. The app and every report say that instead of hiding it.
+**Plans that did not fit the street.** Early on, a plan could promise 60 trees on a street with places for 37. Now a street plan stops at the places Umbra can find.
 
-A plan that assumes every tree is full-grown on day one overstates what a city gets in the first decade by a lot. Modelling growth and survival honestly made the numbers smaller, and more useful.
+**A misleading first answer.** Our first city plan put a university campus at the top because students count as poor in the Census. Umbra now spots likely student housing, counts poverty there at a quarter, and says so.
 
-The cooling curve is a model, and we did not want a pretty number to pass as a promise. Every cooling figure in the app is a range between the curve and each city's own canopy-to-heat slope, and the method page explains why neither end is causal.
+**Drawing a city of trees in a browser.** Trees, 3D buildings, shade and heat all had to move smoothly together.
 
 ## Accomplishments that we're proud of
 
-- A provable optimality bound shown live as you drag the budget.
-- Six cities from free national data with no API keys, and a validation that we report honestly, disagreements included.
-- A resident can go from an address to a sourced letter to their council member in under a minute.
-- The landing scene: every square is a real satellite pixel, and anything modelled is labelled as modelled.
-- A report a city council member could actually read, with the ranked list, the method and the caveats.
+- One path from "is my street hot?" to "did the trees live?"
+- The first screen is real data, not an illustration.
+- Every cooling number is a range, and every paper you print lists its sources.
+- We compared Austin with Tree Equity Score, an independent source. Tree cover agrees at r = 0.94 and heat at r = 0.91. We also state that our tree cover reads about 5 points higher and that the other five cities are not checked yet.
 
 ## What we learned
 
-Surface temperature, air temperature and comfort are three different things. Census poverty has strange corners. And "where should the trees go" becomes a clean optimization problem once you accept diminishing returns, which also hands you a certificate of how good your answer is.
+Choosing the spot is the short part of planting a tree. Street trees survive about 95 to 96% of years, which sounds high until you look ahead: of 20,000 trees, roughly 12,000 to 14,000 would still stand at year 10 without replacement. Watering and check-ups needed as much room in the app as the map.
 
 ## What's next for Umbra
 
-Run the pipeline for the 100 largest US cities, validate each one against Tree Equity Score where it exists, use species-specific growth and survival where cities publish their street-tree inventories, add stormwater and pavement-life benefits, and work with one city forestry office on a real planting season.
+Watch real tree groups use it for one planting day and fix what slows them down. Check the other five cities against a second source. Add more cities, a longer species list for dry places such as Phoenix, and a way for two people to share check-ups.
 
 ## Built with
 
-javascript, html5, css3, leaflet, indexeddb, canvas, python, rasterio, shapely, pyproj, numpy, landsat, esa-worldcover, census-acs, planetary-computer, openstreetmap, playwright, node.js
+javascript, webgl2, maplibre, html5, css3, indexeddb, python, rasterio, shapely, landsat, esa-worldcover, us-census, openstreetmap, usda-plants, noaa, playwright, node.js
 
 ## Data and credits
 
-All data is real public data, credited in the app: Census TIGER and ACS, USGS Landsat via Microsoft Planetary Computer, ESA WorldCover (CC BY 4.0), Mapping Inequality (CC BY-NC-SA 4.0), OpenStreetMap (ODbL) including Nominatim for address search, Roman and Scatena (2011) for street-tree survival, and American Forests' Tree Equity Score for validation only. Open-source: Leaflet. Fonts: Hanken Grotesk and Martian Mono (SIL OFL).
+Landsat 8/9 (USGS) through Microsoft Planetary Computer. ESA WorldCover 2021 (CC BY 4.0). US Census TIGER and ACS 2023. OpenStreetMap contributors (ODbL). Mapping Inequality, University of Richmond (CC BY-NC-SA 4.0). USDA PLANTS. NOAA climate normals. Roman and Scatena 2011 for street-tree survival. Care guides from Colorado State, Penn State and Texas A&M Forest Service. Tree Equity Score, used only to check Austin. MapLibre GL JS (BSD-3-Clause). Alegreya and Alegreya Sans (SIL OFL).
 
+## Pictures, in gallery order
+
+`docs/1-start.png`, `docs/2-flight.png`, `docs/3-street.png`, `docs/4-plan.png`, `docs/5-trees.png`, `docs/7-crew.png`, `docs/8-case.png`, `docs/9-care.png` (caption: "Check-ups shown are example entries"), `docs/11-city-plan.png`, `docs/12-redlining.png`

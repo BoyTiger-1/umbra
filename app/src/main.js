@@ -34,7 +34,7 @@ function find() {
     cap = rows.length ? "Blocks in your city" : "No block has that name.";
   } else if (t.length < 2) {
     cap = "Not sure? These are hot and short of shade."; rows = S.full ? starters(S.G, (x, y) => blockAt([x, y]), 5).map((r) => streetRow(S.G.streets[r.i])) : [];
-    if (navigator.geolocation) rows.push({ name: "The street I'm on", sub: "Your location stays on this device", icon: LEAF, run: locate });
+    rows.push({ name: `All of ${S.city.meta.city.split(",")[0]}`, sub: "Plan one budget for every block", icon: LEAF, run: () => go(`/${S.cityId}`) }); if (navigator.geolocation) rows.push({ name: "The street I'm on", sub: "Your location stays on this device", icon: LEAF, run: locate });
   } else if (S.G) {
     const r = searchStreets(S.G, t, 7); rows = r.hits.map(streetRow);
     cap = !rows.length ? `No street like “${esc(t)}” in ${esc(S.city.meta.city.split(",")[0])}. Check the spelling, or switch city.` : r.house ? "Umbra doesn't read house numbers. Open the street, then tap the map by your door." : "";

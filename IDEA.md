@@ -1,5 +1,7 @@
 # Idea selection — GenHacks
 
+> **Update, 24 December 2026.** This is the original idea note. Its Austin figures come from the first data build and are out of date. The product now covers the whole job, from finding a street to checking that its trees lived. See [README.md](README.md) and [docs/PRODUCT.md](docs/PRODUCT.md) for current numbers.
+
 Owner bar: really unique, technically deep, genuinely world-impacting, not a hackathon trope,
 must work end to end. Track chosen: **Healthcare & Environmental** (has its own prize, and the
 build is also defensibly "Dev/AI/data" if judges reslot it).

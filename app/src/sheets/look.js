@@ -19,7 +19,8 @@ export async function welcome() {
     const cl = S.climate[last.cityId], ev = last.date && cl && last.stops ? C.calendar(last, cl, careArgs(last)) : [], up = C.upcoming(ev)[0], step = P.STEPS.find((s) => s[0] === P.nextStep(last))[1];
     html += `<a class="chip dark" href="#/p/${last.id}">${miniTree("new", 0.9)}<div><b>${esc(last.name)}</b><span>${up ? `${esc(up.title)}, ${nice(up.next)}` : `Next step: ${step}`}</span></div></a>`;
   }
-  if (S.city && !S.city.custom && S.full) html += starters(S.G, (x, y) => blockAt([x, y]), last ? 1 : 2).map((r) => `<a class="chip" href="#/${S.cityId}/street/${r.i}"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30C4 12 12 4 30 4c0 18-8 26-26 26z" fill="${heatCSS(r.heat)}"/></svg><div><b>Try ${esc(S.G.streets[r.i].name)}</b><span>${deg(r.heat)} at midday, few trees</span></div></a>`).join("");
+  if (S.city && !S.city.custom && S.full) html += starters(S.G, (x, y) => blockAt([x, y]), 1).map((r) => `<a class="chip" href="#/${S.cityId}/street/${r.i}"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 30C4 12 12 4 30 4c0 18-8 26-26 26z" fill="${heatCSS(r.heat)}"/></svg><div><b>Try ${esc(S.G.streets[r.i].name)}</b><span>${deg(r.heat)} at midday, few trees</span></div></a>`).join("");
+  if (S.city) { const nm = esc(S.city.custom ? S.city.meta?.city || "your city" : S.city.meta.city.split(",")[0]); html += `<a class="chip" id="whole" href="#/${S.cityId}"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M2 32V14h8v18zM13 32V6h9v26zM25 32V18h7v14z" fill="#5b1026"/></svg><div><b>All of ${nm}</b><span>One budget, every block</span></div></a>`; }
   html += `<button class="chip" type="button" id="fly"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#0b3b34"/><path d="M13 10v14l12-7z" fill="#ffe14d"/></svg><div><b>Fly over one street</b><span>The story in 45 seconds</span></div></button>`;
   el.innerHTML = html; $("#fly").onclick = async () => (await import("../flight.js")).flight();
 }
@@ -74,7 +75,7 @@ function along(lines) { const l = lines[0], a = l[0], b = lines.at(-1).at(-1); l
 
 /* ── the whole city ── */
 export async function city() {
-  street.last = null; const c = S.city, F = c.features, list = (g) => F.filter((f) => f.holc === g), mean = (x, k) => x.reduce((a, f) => a + f[k], 0) / x.length;
+  street.last = null; S.look = null; const c = S.city, F = c.features, list = (g) => F.filter((f) => f.holc === g), mean = (x, k) => x.reduce((a, f) => a + f[k], 0) / x.length;
   const A = list("A"), D = list("D"), gap = A.length > 9 && D.length > 9 ? mean(D, "heat") - mean(A, "heat") : null;
   const body = openSheet(`<h1>${esc(cityName())}<small>${fmt(F.reduce((a, f) => a + f.pop, 0))} people in ${fmt(F.length)} census block groups</small></h1>
     <p class="say">Search a street, tap one on the map, or start with one of these. They are the hottest streets with few trees, one per neighborhood, where plenty of people live.</p>
@@ -83,7 +84,8 @@ export async function city() {
     <hr><div><h2>Plan for the whole city</h2><p class="say" style="margin:8px 0 14px">For a forestry office with one budget and ${fmt(F.length)} blocks to choose between.</p><div class="acts"><button class="btn sun" id="all">Plan all of ${esc(cityName())}</button><button class="btn" id="draw">Draw an area</button></div></div>`);
   pad(); frame(1500);
   $("#all").onclick = () => startProject({ kind: "city" }, "", {}, "plan"); $("#draw").onclick = async () => { const { drawArea } = await import("./plan.js"); drawArea(async (ring) => startProject({ kind: "poly", ring }, `${blockAt(mid(ring))?.nb || cityName()} trees`, {}, "area")); };
-  if ($("#hist")) $("#hist").onclick = () => { show("history"); if (phone()) $("#sheet").style.setProperty("--sh", "34dvh"); };
+  if ($("#hist")) $("#hist").onclick = () => { show("history"); if (phone()) { $("#sheet").style.setProperty("--sh", "34dvh"); pad(); }
+    const G = F.filter((f) => f.holc).map((f) => f.c), at = (k, fn) => fn(...G.map((x) => x[k])); S.map?.fit([[at(0, Math.min), at(1, Math.min)], [at(0, Math.max), at(1, Math.max)]], { ms: 1800, pitch: S.tilt === false ? 0 : 30, bearing: 0, maxZoom: 14, room: 20 }); };
   if (c.custom) { const h = F.map((f, i) => [f, i]).sort((a, b) => b[0].heat - a[0].heat).slice(0, 6); $("#hot").innerHTML = h.map(([f]) => item(`#/${S.cityId}/block/${encodeURIComponent(f.id)}`, label(f), `${pct(f.canopy)} tree cover`, f.heat)).join(""); return; }
   await S.ready; if (!$("#hot") || S.step !== "city") return;
   $("#hot").innerHTML = starters(S.G, (x, y) => blockAt([x, y]), 6).map((r) => item(`#/${S.cityId}/street/${r.i}`, S.G.streets[r.i].name, r.nb, r.heat)).join("") || "<li>No street stands out. Search for yours above.</li>";

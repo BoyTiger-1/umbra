@@ -14,7 +14,7 @@ async function run(w, h, dpr, pre) {
   await st("case"); await shot("8-case"); if (!phone) { await p.click("#print"); await nap(300); await p.pdf({ path: `${out}sample-case.pdf`, format: "Letter", printBackground: true }); } else { await st("case/petition"); await top(330); await nap(200); await shot("8-petition"); }
   await p.evaluate(() => A.commit((q) => { q.date = "2024-11-16"; q.stops.forEach((s, i) => s.trees.forEach((t, j) => { t.planted = q.date; const k = i * 10 + j; t.checks = [{ d: "2025-11-15", s: "ok" }, { d: "2026-11-14", s: k % 13 === 4 ? "dead" : k % 9 === 2 ? "weak" : "ok" }]; })); })); await st("care"); await shot("9-care");
   await go("/projects"); await shot("10-projects");
-  if (!phone) { await go("/austin"); await p.click("#hist"); await nap(1500); await shot("12-redlining"); await p.click("#all"); await nap(3200); await shot("11-city-plan"); await go("/about"); await shot("13-method"); await go("/settings"); await shot("14-costs"); }
+  if (!phone) { await go("/austin"); await p.click("#hist"); await nap(3200); await shot("12-redlining"); await p.click("#all"); await nap(3200); await shot("11-city-plan"); await go("/about"); await shot("13-method"); await go("/settings"); await shot("14-costs"); }
   await c.close();
 }
 await Promise.all([run(1440, 900, 1, ""), run(390, 844, 2, "phone-")]); await b.close();
